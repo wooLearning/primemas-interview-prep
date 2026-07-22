@@ -1,0 +1,1709 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="전원 트리와 회로, PCB 전류 경로, EMC, 계측, 증상별 보드 디버깅을 실무 순서로 학습합니다.">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/styles.css">
+  <title>보드 HW 실무 · 프라임마스 면접 준비</title>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">Interview Notes</a>
+    <button class="menu-button" type="button" data-menu-button aria-label="메뉴 열기" aria-expanded="false">메뉴</button>
+    <nav class="desktop-nav" data-nav aria-label="주요 메뉴"><a href="index.html">홈</a><a href="company-role.html">회사·직무</a><a href="portfolio.html">포트폴리오</a><a href="board-validation.html">보드·양산</a><a href="board-practical.html" aria-current="page">보드 실무</a><a href="interfaces.html">인터페이스</a><a href="communication.html">통신</a><a href="riscv-plic.html">RISC-V</a><a href="uvm-dv.html">UVM·DV</a><a href="practice.html">실전 답변</a></nav>
+  </header>
+  <main class="page-shell">
+    <section class="page-hero">
+      <p class="eyebrow">Power · PCB · EMC · Debug</p>
+      <h1>보드 HW 실무</h1>
+      <p class="lede">전원 트리와 회로, PCB 전류 경로, EMC, 계측, 증상별 보드 디버깅을 실무 순서로 학습합니다.</p>
+    </section>
+    <div class="article-layout"><aside class="page-toc" aria-label="페이지 목차"><strong>이 페이지</strong><a href="#0-이-문서의-사용법">0. 이 문서의 사용법</a><a href="#1-보드-전원-시스템">1. 보드 전원 시스템</a><a href="#2-pcb와-실제-전류-경로">2. PCB와 실제 전류 경로</a><a href="#3-emc-emi-실무-기초">3. EMC·EMI 실무 기초</a><a href="#4-계측기와-올바른-측정">4. 계측기와 올바른 측정</a><a href="#5-체계적인-보드-디버깅">5. 체계적인 보드 디버깅</a><a href="#6-증상별-실전-사례">6. 증상별 실전 사례</a><a href="#7-빠른-참조표와-체크리스트">7. 빠른 참조표와 체크리스트</a><a href="#8-면접-답변으로-압축하기">8. 면접 답변으로 압축하기</a><a href="#9-기존-09-문서와의-통합-대응표">9. 기존 09 문서와의 통합 대응표</a><a href="#10-최종-암기-카드">10. 최종 암기 카드</a></aside><article class="prose"><blockquote>
+<p><strong>이 페이지를 보는 순서</strong>
+전원 → PCB의 실제 전류 경로 → EMC → 올바른 계측 → 체계적 디버깅 → 증상별 사례 순으로 본다. 면접 직전에는 8장과 10장만 복습한다.</p>
+</blockquote>
+<hr>
+<h2 id="0-이-문서의-사용법">0. 이 문서의 사용법<a class="heading-link" href="#0-이-문서의-사용법" aria-label="이 절 링크">#</a></h2>
+<h3 id="실무-공부-순서">실무 공부 순서<a class="heading-link" href="#실무-공부-순서" aria-label="이 절 링크">#</a></h3>
+<p>한 개념을 외우고 끝내지 말고 다음 순서로 반복한다.</p>
+<pre><code class="language-text">원리와 전류 경로
+→ 간단한 계산
+→ 부품·회로 선택
+→ PCB 배치
+→ 측정 방법
+→ 고장 증상
+→ 원인 분리
+→ 면접 답변으로 압축
+</code></pre>
+<p>보드 문제는 회로도만 보고 풀리지 않는다. 같은 회로라도 PCB 배치, 부품의 실제 특성, probe 연결법, 부하와 온도에 따라 결과가 달라진다. 따라서 <code>정상이어야 하는 값</code>, <code>실제로 측정한 값</code>, <code>두 값이 다른 이유</code>를 한 묶음으로 생각해야 한다.</p>
+<h3 id="경험을-말하는-세-단계">경험을 말하는 세 단계<a class="heading-link" href="#경험을-말하는-세-단계" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li><strong>직접 수행</strong>: FPGA·임베디드 보드에서 실제로 연결·측정·디버깅한 내용</li>
+<li><strong>유사 원리 적용</strong>: 전용 PCB 설계는 아니지만 전원, reset, clock, UART·SPI·I²C 등의 원리를 프로젝트에서 다룬 내용</li>
+<li><strong>학습하여 이해</strong>: LDO/DC-DC 보상, EMC pre-scan, 양산 PCB 설계처럼 직접 수행하지는 않았지만 원리와 확인 절차를 정리한 내용</li>
+</ul>
+<p>면접에서는 이 세 단계를 섞지 않는다. <code>해봤다</code>와 <code>어떻게 접근할지 안다</code>는 다른 주장이다.</p>
+<h3 id="예제-수치를-보는-법">예제 수치를 보는 법<a class="heading-link" href="#예제-수치를-보는-법" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>계산은 1차 판단용이다.</li>
+<li>실제 부품 선택은 datasheet의 보장 조건과 reference design을 확인한다.</li>
+<li>capacitor는 정격값뿐 아니라 DC bias, 온도, 공차를 고려한다.</li>
+<li>regulator는 평균 전류뿐 아니라 peak current, transient, thermal derating을 확인한다.</li>
+<li>최종 판단은 simulation과 실제 측정으로 검증한다.</li>
+</ul>
+<h3 id="먼저-기억할-공통-원칙">먼저 기억할 공통 원칙<a class="heading-link" href="#먼저-기억할-공통-원칙" aria-label="이 절 링크">#</a></h3>
+<ol>
+<li>신호와 전원에는 항상 돌아오는 전류 경로가 있다.</li>
+<li>고주파에서는 capacitance 값보다 loop inductance와 배치가 중요할 수 있다.</li>
+<li>측정 결과에는 회로뿐 아니라 probe와 설정의 영향도 들어 있다.</li>
+<li>한 번에 한 변수만 바꿔야 원인과 결과를 연결할 수 있다.</li>
+<li>수정 후에는 원래 조건과 corner condition을 모두 다시 확인한다.</li>
+</ol>
+<hr>
+<h2 id="1-보드-전원-시스템">1. 보드 전원 시스템<a class="heading-link" href="#1-보드-전원-시스템" aria-label="이 절 링크">#</a></h2>
+<blockquote>
+<p>기존 <code>09</code> 통합 위치: <code>2. Board Bring-up</code>, <code>3. 기본 회로·PCB</code></p>
+</blockquote>
+<h3 id="1-1-전원-트리부터-그리는-이유">1.1 전원 트리부터 그리는 이유<a class="heading-link" href="#1-1-전원-트리부터-그리는-이유" aria-label="이 절 링크">#</a></h3>
+<p>전원 트리는 입력 전원이 각 regulator와 load로 어떻게 분기되는지 나타낸 지도다. 회로를 보기 전에 전원 트리를 그리면 어떤 rail이 다른 rail에 의존하는지, 어느 regulator가 전체 부하를 담당하는지, boot 실패 시 어디부터 확인해야 하는지 알 수 있다.</p>
+<p>예제 구조는 다음과 같다.</p>
+<p>전원 트리와 Buck의 두 switching 상태를 한 그림에서 보면, 위쪽은 rail의 의존 관계를 나타내고 아래쪽은 switch 상태에 따라 달라지는 실제 current loop를 나타낸다.</p>
+<p><img src="assets/09-1_power_tree_buck_paths.png" alt="12V 입력부터 SoC rail까지의 전원 트리와 Buck 전류 경로"></p>
+<p>그림에서 <code>Hot Loop</code>와 <code>SW Node</code>가 회로도상 작은 일부처럼 보여도 PCB에서는 ripple과 EMI를 좌우하는 핵심 배치 영역이다.</p>
+<pre><code class="language-text">12 V 입력
+├─ 5 V Buck ─┬─ USB·Fan·주변장치
+│            └─ 3.3 V LDO ─ GPIO·Clock buffer·보조 전원
+├─ 1.8 V Buck ─ DDR·I/O 전원
+└─ 0.9 V Buck ─ SoC/FPGA Core
+</code></pre>
+<p>전원 트리에 최소한 다음 정보를 적는다.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Rail</th>
+<th>Source</th>
+<th align="right">허용 전압</th>
+<th align="right">예상/Peak 전류</th>
+<th align="right">Ripple 목표</th>
+<th>Sequence</th>
+<th>주요 Load</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>12 V_IN</td>
+<td>Adapter</td>
+<td align="right">11.4~12.6 V</td>
+<td align="right">1.2/2.0 A</td>
+<td align="right">입력 조건에 따름</td>
+<td>최초</td>
+<td>전체 보드</td>
+</tr>
+<tr>
+<td>5 V</td>
+<td>Buck</td>
+<td align="right">4.85~5.15 V</td>
+<td align="right">0.8/1.5 A</td>
+<td align="right">예: 50 mVpp 이하</td>
+<td>12 V 후</td>
+<td>USB·3.3 V LDO</td>
+</tr>
+<tr>
+<td>3.3 V</td>
+<td>LDO</td>
+<td align="right">3.20~3.40 V</td>
+<td align="right">0.3/0.5 A</td>
+<td align="right">예: 20 mVpp 이하</td>
+<td>5 V 후</td>
+<td>I/O·Clock</td>
+</tr>
+<tr>
+<td>1.8 V</td>
+<td>Buck</td>
+<td align="right">부품 spec 기준</td>
+<td align="right">0.7/1.2 A</td>
+<td align="right">부품 spec 기준</td>
+<td>Core와 관계 확인</td>
+<td>DDR·I/O</td>
+</tr>
+<tr>
+<td>0.9 V</td>
+<td>Buck</td>
+<td align="right">SoC spec 기준</td>
+<td align="right">1.5/3.0 A</td>
+<td align="right">SoC spec 기준</td>
+<td>PG 연동</td>
+<td>Core</td>
+</tr>
+</tbody></table></div>
+<p>표의 숫자는 설명용 예시다. 실제 허용 전압과 sequence는 SoC, FPGA, DDR, regulator datasheet를 기준으로 정한다.</p>
+<h3 id="1-2-전력-예산과-peak-전류">1.2 전력 예산과 Peak 전류<a class="heading-link" href="#1-2-전력-예산과-peak-전류" aria-label="이 절 링크">#</a></h3>
+<p>전류 예산은 <code>typical current</code>만 더하면 부족하다. Boot, DDR training, FPGA configuration, 고속 interface link-up처럼 짧은 순간에 current가 커질 수 있기 때문이다.</p>
+<pre><code class="language-text">Rail 요구 전류
+= 각 Load의 최대 전류 합
++ 동시 동작 조건의 여유
++ regulator와 부품 공차
+</code></pre>
+<p>무조건 큰 여유를 잡는 것도 답은 아니다. 큰 regulator는 비용·면적·최소 부하·효율에 불리할 수 있다. <code>어떤 load가 동시에 최대가 되는가</code>를 먼저 정의하고 정상, peak, fault 세 조건을 구분한다.</p>
+<h3 id="1-3-ldo의-동작-dropout-발열">1.3 LDO의 동작, Dropout, 발열<a class="heading-link" href="#1-3-ldo의-동작-dropout-발열" aria-label="이 절 링크">#</a></h3>
+<p>LDO는 pass transistor를 가변 저항처럼 제어해 출력 전압을 낮춘다. 구조가 단순하고 출력 noise가 낮은 편이지만 입력과 출력의 전압 차를 열로 소모한다.</p>
+<h4 id="핵심-식">핵심 식<a class="heading-link" href="#핵심-식" aria-label="이 절 링크">#</a></h4>
+<pre><code class="language-text">P_loss = (V_in - V_out) × I_out
+</code></pre>
+<ul>
+<li><code>P_loss</code>: LDO에서 열로 소모되는 전력 [W]</li>
+<li><code>V_in</code>, <code>V_out</code>: 입력·출력 전압 [V]</li>
+<li><code>I_out</code>: 출력 전류 [A]</li>
+</ul>
+<p>예를 들어 12 V에서 3.3 V, 0.5 A를 LDO로 만들면 다음과 같다.</p>
+<pre><code class="language-text">P_loss = (12 - 3.3) × 0.5 = 4.35 W
+</code></pre>
+<p>작은 package에서 4.35 W를 계속 소모하는 구성은 현실적으로 과열될 가능성이 크다. 먼저 Buck으로 5 V를 만든 뒤 3.3 V LDO를 사용하면 다음과 같다.</p>
+<pre><code class="language-text">P_loss = (5 - 3.3) × 0.5 = 0.85 W
+</code></pre>
+<p>0.85 W도 package와 PCB 방열 조건에 따라 높을 수 있다. <code>낮아졌으니 안전하다</code>가 아니라 junction temperature를 확인해야 한다.</p>
+<pre><code class="language-text">T_j ≈ T_a + P_loss × θ_JA
+</code></pre>
+<ul>
+<li><code>T_j</code>: 추정 junction temperature [°C]</li>
+<li><code>T_a</code>: 주변 온도 [°C]</li>
+<li><code>θ_JA</code>: junction-to-ambient thermal resistance [°C/W]</li>
+</ul>
+<p><code>θ_JA</code>는 package만의 고정값이 아니다. 평가 PCB의 copper 면적, layer, thermal via, airflow 조건에 따라 달라진다. Datasheet의 시험 조건과 실제 PCB가 다르면 계산은 참고값이다.</p>
+<h4 id="dropout-voltage">Dropout voltage<a class="heading-link" href="#dropout-voltage" aria-label="이 절 링크">#</a></h4>
+<p>LDO는 입력이 출력보다 충분히 높아야 regulation을 유지한다.</p>
+<pre><code class="language-text">V_in(min) ≥ V_out + V_dropout
+</code></pre>
+<p>Dropout은 load current와 온도에 따라 달라진다. 3.3 V 출력 LDO의 dropout이 최대 300 mV라면 입력이 순간적으로 3.5 V까지 떨어질 때 regulation을 잃을 수 있다. 이때 출력은 설정값을 유지하지 못하고 입력을 따라 내려간다.</p>
+<h4 id="ldo를-선택할-때">LDO를 선택할 때<a class="heading-link" href="#ldo를-선택할-때" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>입력·출력 전압 차가 작다.</li>
+<li>전류가 크지 않다.</li>
+<li>noise에 민감한 analog·PLL rail이다.</li>
+<li>Buck 뒤의 ripple을 한 번 더 줄이고 싶다.</li>
+<li>필요한 dropout, PSRR, noise, thermal 조건을 만족한다.</li>
+</ul>
+<p>PSRR은 모든 주파수에서 같지 않다. DC-DC switching frequency와 harmonic에서 PSRR이 충분한지 graph를 확인한다.</p>
+<h3 id="1-4-buck-dc-dc의-동작과-전류-경로">1.4 Buck DC-DC의 동작과 전류 경로<a class="heading-link" href="#1-4-buck-dc-dc의-동작과-전류-경로" aria-label="이 절 링크">#</a></h3>
+<p>Buck은 switch를 빠르게 ON/OFF하고 inductor와 capacitor에 에너지를 저장·전달해 평균 출력 전압을 낮춘다. 이상적인 continuous conduction mode에서 duty는 다음과 같이 근사한다.</p>
+<pre><code class="language-text">D ≈ V_out / V_in
+</code></pre>
+<p>12 V를 5 V로 내리면 다음과 같다.</p>
+<pre><code class="language-text">D ≈ 5 / 12 = 0.4167 ≈ 41.7%
+</code></pre>
+<h4 id="high-side-switch-on">High-side switch ON<a class="heading-link" href="#high-side-switch-on" aria-label="이 절 링크">#</a></h4>
+<pre><code class="language-text">VIN → High-side switch → Inductor → Load/Cout → Ground → Cin → VIN
+</code></pre>
+<p>Inductor 양단에 양의 전압이 걸려 current가 증가한다. 입력 capacitor에서 switch와 ground로 돌아가는 짧고 빠른 current loop가 형성된다.</p>
+<h4 id="high-side-switch-off-low-side-switch-on">High-side switch OFF / Low-side switch ON<a class="heading-link" href="#high-side-switch-off-low-side-switch-on" aria-label="이 절 링크">#</a></h4>
+<pre><code class="language-text">Ground → Low-side switch → Inductor → Load/Cout → Ground
+</code></pre>
+<p>Inductor current는 갑자기 0이 될 수 없으므로 같은 방향으로 계속 흐르며 감소한다. 비동기 Buck은 diode가, synchronous Buck은 low-side MOSFET이 이 경로를 제공한다.</p>
+<h4 id="hot-loop">Hot loop<a class="heading-link" href="#hot-loop" aria-label="이 절 링크">#</a></h4>
+<p>빠른 <code>di/dt</code>가 흐르는 loop를 hot loop라고 한다. 대표적으로 input ceramic capacitor–high-side switch–low-side switch–ground로 이어지는 경로다. 면적과 기생 inductance가 커지면 ringing과 EMI가 증가한다.</p>
+<h3 id="1-5-효율과-입력-전력">1.5 효율과 입력 전력<a class="heading-link" href="#1-5-효율과-입력-전력" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">η = P_out / P_in
+P_in ≈ P_out / η
+</code></pre>
+<p>5 V, 1 A 출력의 Buck 효율이 90%라면 다음과 같다.</p>
+<pre><code class="language-text">P_out = 5 V × 1 A = 5 W
+P_in ≈ 5 W / 0.9 = 5.56 W
+P_loss ≈ 0.56 W
+</code></pre>
+<p>실제 손실에는 MOSFET conduction·switching loss, inductor copper/core loss, controller 소비전류가 포함된다. 효율 graph는 입력 전압, 출력 전류, switching mode에 따라 달라진다.</p>
+<h3 id="1-6-inductor-capacitor-switching-frequency">1.6 Inductor·Capacitor·Switching frequency<a class="heading-link" href="#1-6-inductor-capacitor-switching-frequency" aria-label="이 절 링크">#</a></h3>
+<h4 id="inductor">Inductor<a class="heading-link" href="#inductor" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>Inductance가 크면 current ripple이 줄어드는 경향이 있다.</li>
+<li>너무 크면 크기·가격·DCR·transient response가 불리할 수 있다.</li>
+<li>평균 전류뿐 아니라 peak current와 saturation current를 확인한다.</li>
+<li>포화되면 inductance가 급격히 감소해 current가 더 빠르게 증가하고 과열·OCP가 발생할 수 있다.</li>
+</ul>
+<h4 id="output-capacitor">Output capacitor<a class="heading-link" href="#output-capacitor" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>load step 동안 regulator control loop가 반응하기 전 charge를 공급한다.</li>
+<li>capacitance, ESR, ESL이 ripple과 transient에 영향을 준다.</li>
+<li>Ceramic capacitor는 DC bias가 걸리면 유효 capacitance가 크게 감소할 수 있다.</li>
+<li>어떤 regulator는 안정성을 위해 capacitor 값과 ESR 범위를 요구한다.</li>
+</ul>
+<p>부하가 <code>ΔI</code>만큼 증가하고 regulator가 <code>Δt</code> 후에 반응한다고 단순화하면 capacitive droop는 다음과 같이 본다.</p>
+<pre><code class="language-text">ΔV ≈ ΔI × Δt / C
+</code></pre>
+<p>0.5 A load step, 20 µs 반응 시간, 유효 capacitance 100 µF라면 다음과 같다.</p>
+<pre><code class="language-text">ΔV ≈ 0.5 × 20 µs / 100 µF = 0.1 V
+</code></pre>
+<p>실제 droop에는 capacitor ESR에 의한 즉시 전압 변화, loop response, PCB impedance가 더해진다.</p>
+<h4 id="switching-frequency">Switching frequency<a class="heading-link" href="#switching-frequency" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>높이면 inductor·capacitor를 작게 만들기 쉽다.</li>
+<li>switching loss와 EMI 관리가 더 어려워질 수 있다.</li>
+<li>낮추면 수동 부품이 커질 수 있지만 switching loss는 줄어들 수 있다.</li>
+<li>통신 band, clock, sensor sampling frequency와 간섭 관계도 본다.</li>
+</ul>
+<h3 id="1-7-ripple-load-transient-start-up-sequence">1.7 Ripple·Load transient·Start-up·Sequence<a class="heading-link" href="#1-7-ripple-load-transient-start-up-sequence" aria-label="이 절 링크">#</a></h3>
+<h4 id="ripple">Ripple<a class="heading-link" href="#ripple" aria-label="이 절 링크">#</a></h4>
+<p>정상상태에서 switching에 따라 반복되는 출력 변동이다. 부품값, ESR/ESL, layout, control mode, load에 영향을 받는다. Datasheet ripple 조건은 측정 bandwidth와 probe 방법까지 확인해야 비교할 수 있다.</p>
+<h4 id="load-transient">Load transient<a class="heading-link" href="#load-transient" aria-label="이 절 링크">#</a></h4>
+<p>부하가 급격히 변할 때 생기는 droop와 overshoot다. 정상상태 ripple이 작아도 boot 순간의 load step에서 reset threshold 아래로 내려갈 수 있다.</p>
+<h4 id="start-up와-soft-start">Start-up와 Soft-start<a class="heading-link" href="#start-up와-soft-start" aria-label="이 절 링크">#</a></h4>
+<p>Soft-start는 출력 전압 상승 기울기를 제한해 inrush current와 overshoot를 줄인다. 너무 느리면 SoC sequence 시간을 위반할 수 있고 너무 빠르면 current limit에 걸릴 수 있다.</p>
+<h4 id="power-sequence">Power sequence<a class="heading-link" href="#power-sequence" aria-label="이 절 링크">#</a></h4>
+<p>SoC·FPGA·DDR은 rail 간 상승 순서, 최대 시간차, power-down 순서를 요구할 수 있다. Enable과 Power Good(PG)을 연결할 때는 다음을 확인한다.</p>
+<ul>
+<li>PG의 threshold와 delay</li>
+<li>Open-drain 여부와 pull-up 전압</li>
+<li>다음 regulator enable pin의 logic threshold</li>
+<li>한 rail 실패 시 전체가 반복 재시작하는지</li>
+<li>power-down 시 역전류 경로가 생기는지</li>
+</ul>
+<h3 id="1-8-보호-기능">1.8 보호 기능<a class="heading-link" href="#1-8-보호-기능" aria-label="이 절 링크">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>기능</th>
+<th>의미</th>
+<th>디버깅 시 보이는 증상</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>UVLO</td>
+<td>입력이 낮으면 동작 중지</td>
+<td>입력 droop 때 반복 start-up</td>
+</tr>
+<tr>
+<td>OCP</td>
+<td>과전류 제한</td>
+<td>출력이 낮고 hiccup 반복</td>
+</tr>
+<tr>
+<td>Short-circuit protection</td>
+<td>Short 상태 보호</td>
+<td>current pulse와 출력 재시도</td>
+</tr>
+<tr>
+<td>Thermal shutdown</td>
+<td>과열 시 차단</td>
+<td>온도 상승 후 주기적 OFF/ON</td>
+</tr>
+<tr>
+<td>OVP</td>
+<td>과전압 보호</td>
+<td>feedback 이상 시 latch 또는 차단</td>
+</tr>
+<tr>
+<td>Power Good</td>
+<td>출력 정상 범위 표시</td>
+<td>PG가 올라오지 않아 다음 rail 정지</td>
+</tr>
+</tbody></table></div>
+<p>보호 기능이 동작했다는 것은 regulator가 불량이라는 뜻이 아니다. 부하 short, inductor 포화, 잘못된 current limit, start-up sequence 문제 때문에 정상적으로 보호가 걸렸을 수도 있다.</p>
+<h3 id="1-9-feedback-switch-node-control-loop-안정성">1.9 Feedback·Switch node·Control-loop 안정성<a class="heading-link" href="#1-9-feedback-switch-node-control-loop-안정성" aria-label="이 절 링크">#</a></h3>
+<h4 id="feedback-배선">Feedback 배선<a class="heading-link" href="#feedback-배선" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>출력 capacitor의 조용한 지점에서 sense한다.</li>
+<li>switch node와 inductor 아래·옆을 피한다.</li>
+<li>divider와 compensation 부품을 controller 가까이 둔다.</li>
+<li>high-current ground와 feedback ground가 공유 impedance를 갖지 않게 한다.</li>
+</ul>
+<h4 id="switch-node">Switch node<a class="heading-link" href="#switch-node" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>copper 면적을 필요한 수준으로만 유지한다.</li>
+<li>clock, reset, crystal, analog input, feedback에서 멀리 둔다.</li>
+<li>switch node 아래 다른 layer의 민감한 신호 배선을 피한다.</li>
+</ul>
+<h4 id="발진과-불안정">발진과 불안정<a class="heading-link" href="#발진과-불안정" aria-label="이 절 링크">#</a></h4>
+<p>출력 capacitor 값·ESR이 안정 범위를 벗어나거나 feedback가 noise를 받거나 보상 회로가 load·plant 조건과 맞지 않으면 oscillation이 생길 수 있다.</p>
+<p>의심 증상은 다음과 같다.</p>
+<ul>
+<li>일정하지 않은 저주파 envelope가 ripple에 겹침</li>
+<li>특정 load나 특정 capacitor에서만 진동</li>
+<li>transient 후 오랫동안 ringing</li>
+<li>출력과 switch waveform이 주기적으로 끊기거나 pulse skipping이 비정상적</li>
+<li>부품을 만지거나 probe를 대면 증상이 달라짐</li>
+</ul>
+<p>Probe capacitance가 loop에 영향을 줘 증상을 바꿀 수 있으므로 <code>probe를 대니 좋아졌다</code>는 것도 중요한 단서다.</p>
+<h3 id="1-10-datasheet와-reference-layout-읽는-순서">1.10 Datasheet와 Reference layout 읽는 순서<a class="heading-link" href="#1-10-datasheet와-reference-layout-읽는-순서" aria-label="이 절 링크">#</a></h3>
+<ol>
+<li>Absolute Maximum Ratings: 넘으면 손상될 수 있는 경계</li>
+<li>Recommended Operating Conditions: 정상 동작을 보장하는 범위</li>
+<li>Electrical Characteristics: dropout, current limit, accuracy, quiescent current</li>
+<li>Typical Characteristics: efficiency, PSRR, transient, thermal graph</li>
+<li>Application Circuit: 권장 부품값과 연결</li>
+<li>Component Selection: inductor, capacitor, divider, compensation 계산</li>
+<li>Layout Guideline: hot loop, feedback, ground, thermal pad</li>
+<li>Start-up·Fault behavior: soft-start, hiccup, latch, discharge</li>
+<li>Package·Thermal: exposed pad, copper area, θ 값의 조건</li>
+</ol>
+<p>Reference design의 부품값만 복사하지 않는다. 입력 전압, 출력 전압, current, switching frequency, 부품 part number가 내 조건과 같은지 확인한다.</p>
+<h3 id="1-11-전원-문제-디버깅-체크리스트">1.11 전원 문제 디버깅 체크리스트<a class="heading-link" href="#1-11-전원-문제-디버깅-체크리스트" aria-label="이 절 링크">#</a></h3>
+<h4 id="출력이-전혀-없음">출력이 전혀 없음<a class="heading-link" href="#출력이-전혀-없음" aria-label="이 절 링크">#</a></h4>
+<pre><code class="language-text">입력 전압
+→ Enable level
+→ UVLO 조건
+→ Switching/LDO pass 동작
+→ 출력 short 여부
+→ OCP·thermal·fault 상태
+</code></pre>
+<h4 id="출력-전압이-낮음">출력 전압이 낮음<a class="heading-link" href="#출력-전압이-낮음" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>load current가 current limit을 넘는가?</li>
+<li>입력이 dropout·UVLO 근처인가?</li>
+<li>feedback divider 값과 실장이 맞는가?</li>
+<li>remote sense 지점과 ground가 올바른가?</li>
+<li>측정 probe의 기준점이 맞는가?</li>
+</ul>
+<h4 id="ripple이-큼">Ripple이 큼<a class="heading-link" href="#ripple이-큼" aria-label="이 절 링크">#</a></h4>
+<ol>
+<li>Output capacitor 양단에서 ground spring으로 다시 측정</li>
+<li>Probe ratio, bandwidth, AC/DC coupling 기록</li>
+<li>입력 ripple과 함께 비교</li>
+<li>Inductor part·포화·DCR 확인</li>
+<li>Output capacitor 실장·유효 capacitance·ESR 확인</li>
+<li>Switch node와 feedback 파형 correlation</li>
+<li>Load step과 control-loop 불안정 구분</li>
+</ol>
+<h4 id="boot-순간-전압이-떨어짐">Boot 순간 전압이 떨어짐<a class="heading-link" href="#boot-순간-전압이-떨어짐" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>rail의 peak load current와 regulator transient response 비교</li>
+<li>bench supply current limit과 cable drop 확인</li>
+<li>local decoupling과 bulk capacitor 배치 확인</li>
+<li>PG·reset threshold와 timing을 같은 화면에서 측정</li>
+<li>DDR training, interface enable 등 부하가 증가하는 시점과 correlation</li>
+</ul>
+<h3 id="1-12-면접-요약">1.12 면접 요약<a class="heading-link" href="#1-12-면접-요약" aria-label="이 절 링크">#</a></h3>
+<blockquote>
+<p>LDO는 noise가 낮고 구성이 단순하지만 입력과 출력의 전압 차만큼 열 손실이 발생합니다. DC-DC는 효율이 높지만 switching ripple과 EMI, layout을 함께 관리해야 합니다. 실제 선택에서는 전압·전류뿐 아니라 dropout, load transient, thermal, sequence를 보고, 문제가 생기면 input–enable–switching–output–load 순서로 측정하겠습니다. 직접 전원 PCB를 양산 설계했다는 의미가 아니라, 기존 보드 경험과 datasheet 기반 학습을 통해 이런 판단 순서를 정리했습니다.</p>
+</blockquote>
+<hr>
+<h2 id="2-pcb와-실제-전류-경로">2. PCB와 실제 전류 경로<a class="heading-link" href="#2-pcb와-실제-전류-경로" aria-label="이 절 링크">#</a></h2>
+<blockquote>
+<p>기존 <code>09</code> 통합 위치: <code>3. 기본 회로·PCB</code></p>
+</blockquote>
+<h3 id="2-1-회로도-gnd와-실제-return-current">2.1 회로도 GND와 실제 Return current<a class="heading-link" href="#2-1-회로도-gnd와-실제-return-current" aria-label="이 절 링크">#</a></h3>
+<p>회로도에서 여러 지점에 찍힌 GND 심벌은 논리적으로 같은 net을 뜻하지만, 실제 PCB에서는 copper plane·trace·via를 따라 전류가 흐른다. 이 경로에는 저항뿐 아니라 inductance와 capacitance가 있다.</p>
+<p>모든 신호에는 나가는 전류와 돌아오는 전류가 있다.</p>
+<pre><code class="language-text">Driver → Signal trace → Receiver
+Driver ← Reference plane의 return current ← Receiver
+</code></pre>
+<p>저주파 current는 resistance가 낮은 넓은 경로로 분산되는 경향이 있다. 고주파 return current는 loop inductance를 줄이기 위해 신호 trace 바로 아래 reference plane에 집중된다. 신호가 plane split을 가로지르면 return current가 바로 아래로 따라가지 못하고 우회한다. 그러면 loop area, crosstalk, jitter, EMI가 증가한다.</p>
+<h3 id="2-2-저주파-저항과-고주파-impedance">2.2 저주파 저항과 고주파 Impedance<a class="heading-link" href="#2-2-저주파-저항과-고주파-impedance" aria-label="이 절 링크">#</a></h3>
+<p>DC에서 trace voltage drop은 주로 <code>V=IR</code>로 본다. Edge가 빠른 digital signal과 switching current에서는 기생 inductance가 중요해진다.</p>
+<pre><code class="language-text">V_L = L × di/dt
+</code></pre>
+<p>같은 current라도 더 짧은 시간에 변하면 <code>di/dt</code>가 커져 작은 inductance에서도 큰 voltage spike가 생긴다. 그래서 물리적으로 짧고 넓은 연결, 작은 loop, 가까운 ground via가 중요하다.</p>
+<p>Digital signal의 주파수는 clock frequency만으로 판단하지 않는다. 10 MHz clock이라도 rise time이 1 ns라면 수백 MHz 이상의 harmonic 성분을 포함할 수 있다. PCB를 고속으로 만드는 것은 <code>주파수</code>보다 <code>edge rate</code>인 경우가 많다.</p>
+<h3 id="2-3-2-4-6층-stack-up">2.3 2·4·6층 Stack-up<a class="heading-link" href="#2-3-2-4-6층-stack-up" aria-label="이 절 링크">#</a></h3>
+<h4 id="2층-pcb">2층 PCB<a class="heading-link" href="#2층-pcb" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>저비용·간단한 회로에 적합하다.</li>
+<li>한 면을 최대한 연속된 ground로 유지하지 못하면 return path가 쉽게 끊긴다.</li>
+<li>부품과 배선 밀도가 높아질수록 전원·ground·signal이 서로 방해한다.</li>
+</ul>
+<h4 id="4층-pcb-예시">4층 PCB 예시<a class="heading-link" href="#4층-pcb-예시" aria-label="이 절 링크">#</a></h4>
+<pre><code class="language-text">L1: Signal + Component
+L2: Solid Ground Plane
+L3: Power Plane / Low-speed Signal
+L4: Signal
+</code></pre>
+<p>L1의 고속 signal은 가까운 L2 ground를 reference로 삼기 좋다. L4 signal의 reference가 L3 power라면 해당 power가 고주파에서 ground와 capacitor를 통해 연결되는 경로를 확인한다.</p>
+<h4 id="6층-pcb-예시">6층 PCB 예시<a class="heading-link" href="#6층-pcb-예시" aria-label="이 절 링크">#</a></h4>
+<pre><code class="language-text">L1: Signal + Component
+L2: Ground Plane
+L3: Signal
+L4: Power Plane
+L5: Ground Plane
+L6: Signal
+</code></pre>
+<p>Layer 수가 많다고 자동으로 좋은 PCB가 되는 것은 아니다. Signal layer가 어느 plane을 reference로 보는지, 인접 plane 간 capacitance, layer 전환 시 return path가 이어지는지를 stack-up과 함께 설계해야 한다.</p>
+<h3 id="2-4-reference-plane-연속성과-layer-전환">2.4 Reference plane 연속성과 Layer 전환<a class="heading-link" href="#2-4-reference-plane-연속성과-layer-전환" aria-label="이 절 링크">#</a></h3>
+<p>신호가 via로 layer를 바꿀 때 return current도 reference plane 사이를 이동해야 한다.</p>
+<ul>
+<li>Ground plane에서 다른 ground plane으로 reference가 바뀌면 signal via 가까이에 ground stitching via를 둔다.</li>
+<li>Power plane에서 ground plane으로 reference가 바뀌면 해당 주파수에서 낮은 impedance를 제공하는 stitching capacitor 경로가 필요할 수 있다.</li>
+<li>고속 trace 아래 plane이 slot·void·split으로 끊기지 않게 한다.</li>
+<li>Connector의 signal pin 옆에 충분한 ground pin을 둬 return path를 제공한다.</li>
+</ul>
+<p>Stitching via를 단순히 많이 넣는 것이 목적은 아니다. Return current가 실제로 층을 바꾸는 지점 가까이에 있어야 loop를 줄인다.</p>
+<h3 id="2-5-trace-via-pad-connector의-기생-rlc">2.5 Trace·Via·Pad·Connector의 기생 RLC<a class="heading-link" href="#2-5-trace-via-pad-connector의-기생-rlc" aria-label="이 절 링크">#</a></h3>
+<p>실제 연결은 이상적인 선이 아니다.</p>
+<ul>
+<li>Trace: resistance, inductance, 다른 conductor와의 capacitance</li>
+<li>Via: barrel inductance, stub, anti-pad에 의한 impedance discontinuity</li>
+<li>Pad: 국부적인 capacitance 증가</li>
+<li>Connector: pin inductance, pair 간 crosstalk, impedance 변화</li>
+<li>Test point: stub와 pad capacitance 추가</li>
+</ul>
+<p>고속 serial link에서 trace 구간만 100 Ω differential로 맞춰도 connector·via·AC coupling capacitor pad에서 불연속이 크면 reflection이 발생한다. Reference layout과 field solver 결과가 중요한 이유다.</p>
+<h3 id="2-6-decoupling과-bulk-capacitor">2.6 Decoupling과 Bulk capacitor<a class="heading-link" href="#2-6-decoupling과-bulk-capacitor" aria-label="이 절 링크">#</a></h3>
+<h4 id="decoupling-current-loop">Decoupling current loop<a class="heading-link" href="#decoupling-current-loop" aria-label="이 절 링크">#</a></h4>
+<p>IC 내부 logic이 switching할 때 순간 current 경로는 다음과 같다.</p>
+<p>아래 그림의 굵은 화살표를 따라가면 가까운 capacitor가 만드는 작은 loop와 먼 capacitor가 만드는 큰 loop의 차이를 확인할 수 있다.</p>
+<p><img src="assets/09-1_pcb_return_path.png" alt="Decoupling capacitor와 고주파 return current 경로"></p>
+<p>Layer를 바꾸는 signal via 옆의 ground stitching via도 같은 원리로 return current의 우회 거리를 줄인다.</p>
+<pre><code class="language-text">Decoupling capacitor
+→ IC power pin
+→ 내부 switching load
+→ IC ground pin
+→ ground via/plane
+→ capacitor ground
+</code></pre>
+<p>Capacitor가 멀리 있으면 capacitance가 커도 trace·via inductance 때문에 빠른 current를 제때 공급하지 못한다. 따라서 작은 ceramic capacitor를 power pin 가까이 배치하고 power pin–capacitor–ground via loop를 작게 만든다.</p>
+<h4 id="값이-다른-capacitor를-함께-쓰는-이유">값이 다른 capacitor를 함께 쓰는 이유<a class="heading-link" href="#값이-다른-capacitor를-함께-쓰는-이유" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>작은 capacitor: 높은 self-resonant frequency, 빠른 고주파 성분 대응</li>
+<li>중간 capacitor: IC 주변 rail의 중간 주파수 부하 변화 대응</li>
+<li>Bulk capacitor: board·rail 전체의 느리고 큰 load 변화 대응</li>
+</ul>
+<p>단순히 <code>0.1 µF는 고주파, 10 µF는 저주파</code>로 끝내지 않는다. Package 크기, ESL, mounting inductance, DC bias, anti-resonance를 포함한 PDN impedance로 판단한다.</p>
+<h4 id="배치-우선순위">배치 우선순위<a class="heading-link" href="#배치-우선순위" aria-label="이 절 링크">#</a></h4>
+<ol>
+<li>Capacitor와 IC pin 사이 거리보다 current loop 면적을 본다.</li>
+<li>Capacitor ground pad 바로 옆에 ground via를 둔다.</li>
+<li>Via를 capacitor 뒤쪽에 두어 current가 pad를 지나가게 한다.</li>
+<li>여러 power pin의 datasheet 권장 배치를 우선한다.</li>
+<li>Bulk capacitor는 connector·regulator·큰 load cluster 근처에 둔다.</li>
+</ol>
+<h3 id="2-7-고전류-배선과-방열">2.7 고전류 배선과 방열<a class="heading-link" href="#2-7-고전류-배선과-방열" aria-label="이 절 링크">#</a></h3>
+<p>고전류 path는 폭만 넓히면 끝나지 않는다.</p>
+<ul>
+<li>Neck-down: connector, fuse, shunt, via 부근의 좁은 구간</li>
+<li>Via bottleneck: layer를 바꾸는 via 수가 부족한 구간</li>
+<li>Copper spreading: IC thermal pad에서 열이 퍼질 면적</li>
+<li>Return path: 전원 trace만 넓고 ground return이 좁은 문제</li>
+<li>Current sharing: 병렬 via·MOSFET·connector pin 사이 분배</li>
+</ul>
+<p>Trace 폭은 copper 두께, 허용 온도 상승, 외층·내층, 주변 copper를 함께 고려한다. IPC 계산값은 시작점이며 connector contact, via, solder joint, fuse 같은 가장 약한 구간을 따로 확인한다.</p>
+<p>Thermal via는 exposed pad의 열을 내부·반대편 copper로 전달한다. Via diameter, pitch, fill 여부는 제조 조건과 datasheet를 따른다. 너무 큰 open via를 pad 아래에 두면 solder가 빨려 들어갈 수 있다.</p>
+<h3 id="2-8-analog-digital-영역과-ground-분리">2.8 Analog·Digital 영역과 Ground 분리<a class="heading-link" href="#2-8-analog-digital-영역과-ground-분리" aria-label="이 절 링크">#</a></h3>
+<p><code>Analog와 digital은 무조건 ground를 나눈다</code>는 규칙은 위험하다. Ground를 갈라 고속 signal이 split을 가로지르면 return current가 크게 우회해 오히려 noise와 EMI가 증가한다.</p>
+<p>우선순위는 다음과 같다.</p>
+<ol>
+<li>Switching regulator, clock, high-current driver 같은 noise source를 민감한 analog에서 멀리 배치</li>
+<li>각 회로의 outbound와 return current가 같은 영역 안에서 작게 순환하도록 배치</li>
+<li>Solid ground plane 유지</li>
+<li>ADC reference, sensor input, PLL처럼 민감한 node의 coupling 최소화</li>
+<li>Datasheet가 요구하는 AGND·DGND 연결 지점 준수</li>
+</ol>
+<p>Single-point connection은 낮은 주파수에서 두 영역의 current가 섞이지 않게 하는 특정 설계에 사용할 수 있다. 그러나 고주파에서는 그 한 점이 inductive해질 수 있으므로 회로의 bandwidth와 current path를 기준으로 판단한다.</p>
+<h3 id="2-9-crystal-clock-reset-strap-배치">2.9 Crystal·Clock·Reset·Strap 배치<a class="heading-link" href="#2-9-crystal-clock-reset-strap-배치" aria-label="이 절 링크">#</a></h3>
+<h4 id="crystal">Crystal<a class="heading-link" href="#crystal" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>Crystal과 load capacitor를 oscillator pin 가까이 둔다.</li>
+<li>두 trace를 짧고 대칭적으로 유지한다.</li>
+<li>Switch node, high-current trace, fast clock과 거리를 둔다.</li>
+<li>아래·주변의 ground와 keep-out은 device guideline을 따른다.</li>
+<li>Oscillator node는 high impedance일 수 있어 일반 probe로 대면 주파수·발진이 변할 수 있다.</li>
+</ul>
+<h4 id="clock">Clock<a class="heading-link" href="#clock" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>연속된 reference plane 위로 배선한다.</li>
+<li>불필요한 stub와 test point를 줄인다.</li>
+<li>Source termination 등 datasheet·IBIS 기반 termination을 검토한다.</li>
+<li>Connector와 board edge 근처를 피하면 방사 coupling을 줄이는 데 유리하다.</li>
+</ul>
+<h4 id="reset-boot-strap">Reset·Boot strap<a class="heading-link" href="#reset-boot-strap" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>Reset은 power sequence와 clock 안정 후 해제되는지 본다.</li>
+<li>Pull-up/down 값은 leakage, rise time, external driver와 함께 계산한다.</li>
+<li>Strap은 sampling 시점에 확실한 logic level이어야 한다.</li>
+<li>긴 trace와 connector로 나가는 reset은 ESD·noise에 취약할 수 있다.</li>
+</ul>
+<h3 id="2-10-differential-pair-impedance-termination-crosstalk">2.10 Differential pair·Impedance·Termination·Crosstalk<a class="heading-link" href="#2-10-differential-pair-impedance-termination-crosstalk" aria-label="이 절 링크">#</a></h3>
+<h4 id="differential-pair">Differential pair<a class="heading-link" href="#differential-pair" aria-label="이 절 링크">#</a></h4>
+<p>Receiver는 두 신호의 차이를 보지만 완벽한 common-mode rejection은 아니다. Pair가 비대칭이면 differential energy가 common-mode로 변환되어 EMI가 증가할 수 있다.</p>
+<ul>
+<li>두 trace가 같은 layer와 reference plane을 사용</li>
+<li>Pair 내 간격과 trace 폭을 일정하게 유지</li>
+<li>Via 수와 구조를 맞춤</li>
+<li>Pair 사이 skew를 interface budget 안에 관리</li>
+<li>다른 high-speed pair와 충분한 간격 확보</li>
+</ul>
+<h4 id="length-matching">Length matching<a class="heading-link" href="#length-matching" aria-label="이 절 링크">#</a></h4>
+<p>길이를 무조건 똑같이 만드는 것이 목적은 아니다. Timing budget보다 mismatch delay가 충분히 작으면 과도한 serpentine은 오히려 crosstalk와 손실을 늘릴 수 있다. 우선순위는 impedance 연속성, reference plane, 짧은 경로, 적은 via, 적절한 spacing이며 그다음 필요한 범위에서 길이를 맞춘다.</p>
+<h4 id="termination">Termination<a class="heading-link" href="#termination" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>Source termination: driver 가까이에 series resistor를 둬 반사를 흡수</li>
+<li>Parallel termination: receiver 쪽에서 line impedance와 맞추지만 DC current 증가 가능</li>
+<li>Differential termination: receiver의 pair 사이에 배치</li>
+<li>On-die termination: device register 설정과 board 외부 부품이 함께 작동</li>
+</ul>
+<p>Ringing이 보인다고 resistor를 임의로 추가하지 않는다. Driver impedance, line impedance, receiver threshold, trace delay와 topology를 확인한다.</p>
+<h3 id="2-11-pcb-검토-체크리스트">2.11 PCB 검토 체크리스트<a class="heading-link" href="#2-11-pcb-검토-체크리스트" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li><input disabled="" type="checkbox"> 주요 rail의 전원·return current path를 손가락으로 따라갈 수 있는가?</li>
+<li><input disabled="" type="checkbox"> 각 IC decoupling capacitor와 ground via가 pin 가까이에 있는가?</li>
+<li><input disabled="" type="checkbox"> Buck input capacitor hot loop와 switch node가 작은가?</li>
+<li><input disabled="" type="checkbox"> Feedback trace가 switch node·inductor·clock에서 떨어져 있는가?</li>
+<li><input disabled="" type="checkbox"> 고전류 path에 neck-down과 via bottleneck이 없는가?</li>
+<li><input disabled="" type="checkbox"> High-speed trace가 plane split·void를 가로지르지 않는가?</li>
+<li><input disabled="" type="checkbox"> Layer 변경 지점에 return path가 있는가?</li>
+<li><input disabled="" type="checkbox"> Crystal·clock이 connector·board edge·switch node와 떨어져 있는가?</li>
+<li><input disabled="" type="checkbox"> Reset·strap의 pull 값, 전압 domain, sampling 시점이 맞는가?</li>
+<li><input disabled="" type="checkbox"> Differential pair의 via·reference·spacing이 대칭적인가?</li>
+<li><input disabled="" type="checkbox"> Connector에 signal과 짝을 이루는 ground return pin이 충분한가?</li>
+<li><input disabled="" type="checkbox"> Test point가 고속 신호에 과도한 stub를 만들지 않는가?</li>
+</ul>
+<h3 id="2-12-면접-요약">2.12 면접 요약<a class="heading-link" href="#2-12-면접-요약" aria-label="이 절 링크">#</a></h3>
+<blockquote>
+<p>PCB에서 ground는 단순한 0 V 기호가 아니라 전류가 source로 돌아가는 실제 경로입니다. 특히 edge가 빠른 신호는 trace 바로 아래 reference plane을 따라 return current가 흐르기 때문에 plane split이나 layer 전환에서 경로가 끊기면 SI와 EMI가 함께 나빠질 수 있습니다. 그래서 decoupling loop, reference plane 연속성, high-current neck-down, clock·switch node 배치를 우선 확인하겠습니다. 이 내용은 직접 다층 PCB를 양산 설계했다는 주장보다, board 문제를 회로도와 실제 전류 경로로 해석하기 위해 학습한 기준입니다.</p>
+</blockquote>
+<h2 id="3-emc-emi-실무-기초">3. EMC·EMI 실무 기초<a class="heading-link" href="#3-emc-emi-실무-기초" aria-label="이 절 링크">#</a></h2>
+<blockquote>
+<p>기존 <code>09</code> 통합 위치: 기본 PCB 장 다음의 독립 장</p>
+</blockquote>
+<h3 id="3-1-emc-emi-emission-immunity">3.1 EMC·EMI·Emission·Immunity<a class="heading-link" href="#3-1-emc-emi-emission-immunity" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li><strong>EMC(Electromagnetic Compatibility)</strong>: 장비가 주변을 과도하게 방해하지 않으면서 외부 전자기 환경에서도 정상 동작하는 능력</li>
+<li><strong>EMI(Electromagnetic Interference)</strong>: 의도하지 않은 전자기 에너지가 다른 회로의 동작을 방해하는 현상</li>
+<li><strong>Emission</strong>: 제품이 밖으로 내보내는 noise</li>
+<li><strong>Immunity/Susceptibility</strong>: 외부 noise를 견디는 능력·취약성</li>
+</ul>
+<p>EMC 문제는 <code>noise가 존재한다</code>만으로 발생하지 않는다. Source가 에너지를 만들고, coupling path를 통해 victim에 도달하며, victim의 margin을 넘을 때 문제가 된다.</p>
+<p>아래 그림은 source를 바로 victim과 연결하지 않고 중간 coupling path를 따로 찾아야 하는 이유를 보여준다.</p>
+<p><img src="assets/09-1_emc_coupling_path.png" alt="Noise source, coupling path, victim으로 보는 EMC 문제"></p>
+<p>실무에서는 <code>source를 줄일지</code>, <code>path를 끊을지</code>, <code>victim의 내성을 높일지</code>를 측정 evidence에 따라 결정한다.</p>
+<pre><code class="language-text">Noise source → Coupling path → Victim
+</code></pre>
+<h3 id="3-2-conducted와-radiated-문제">3.2 Conducted와 Radiated 문제<a class="heading-link" href="#3-2-conducted와-radiated-문제" aria-label="이 절 링크">#</a></h3>
+<h4 id="conducted-emission">Conducted emission<a class="heading-link" href="#conducted-emission" aria-label="이 절 링크">#</a></h4>
+<p>Cable·전원선을 따라 noise current가 전도된다. Switching regulator의 input current pulse, motor driver, fast load current가 대표적인 source다.</p>
+<h4 id="radiated-emission">Radiated emission<a class="heading-link" href="#radiated-emission" aria-label="이 절 링크">#</a></h4>
+<p>Trace loop, cable, connector, enclosure slot이 안테나처럼 동작해 공간으로 방사한다. 실제로는 conducted common-mode current가 cable에 흘러 radiated emission으로 이어지는 경우도 많다.</p>
+<h4 id="immunity-예">Immunity 예<a class="heading-link" href="#immunity-예" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>ESD가 connector로 들어와 reset·통신 오류 발생</li>
+<li>EFT·surge가 power line으로 들어와 regulator·MCU 오동작</li>
+<li>외부 RF field가 긴 reset·sensor trace에 coupling</li>
+</ul>
+<h3 id="3-3-differential-mode와-common-mode-noise">3.3 Differential-mode와 Common-mode noise<a class="heading-link" href="#3-3-differential-mode와-common-mode-noise" aria-label="이 절 링크">#</a></h3>
+<h4 id="differential-mode">Differential-mode<a class="heading-link" href="#differential-mode" aria-label="이 절 링크">#</a></h4>
+<p>두 conductor 사이를 반대 방향으로 흐르는 의도된 current에 noise가 겹친다. Input power line의 +와 return 사이 switching ripple이 예다. Differential LC filter로 줄일 수 있다.</p>
+<h4 id="common-mode">Common-mode<a class="heading-link" href="#common-mode" aria-label="이 절 링크">#</a></h4>
+<p>두 conductor에 같은 방향의 noise current가 흐르고 chassis·earth·공간의 기생 capacitance를 통해 돌아온다. 아주 작은 common-mode current도 긴 cable을 효율적인 안테나로 만들 수 있다.</p>
+<p>Differential pair의 불균형, 끊긴 return path, connector의 비대칭, ground bounce가 differential-to-common-mode 변환을 만든다.</p>
+<h3 id="3-4-source-path-victim으로-나누기">3.4 Source–Path–Victim으로 나누기<a class="heading-link" href="#3-4-source-path-victim으로-나누기" aria-label="이 절 링크">#</a></h3>
+<h4 id="source">Source<a class="heading-link" href="#source" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>DC-DC switch node와 inductor</li>
+<li>Clock·DDR·SerDes의 빠른 edge</li>
+<li>Motor·relay·LED PWM</li>
+<li>High-current load step</li>
+<li>ESD·외부 RF</li>
+</ul>
+<h4 id="coupling-path">Coupling path<a class="heading-link" href="#coupling-path" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>Capacitive coupling: 높은 <code>dv/dt</code> node 사이의 기생 capacitance</li>
+<li>Inductive coupling: 높은 <code>di/dt</code> current loop 사이 mutual inductance</li>
+<li>Common impedance: 두 회로가 같은 ground·power impedance 공유</li>
+<li>Conducted path: cable·power plane·signal line</li>
+<li>Radiated path: trace loop·cable·enclosure aperture</li>
+</ul>
+<h4 id="victim">Victim<a class="heading-link" href="#victim" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>Reset·interrupt·boot strap</li>
+<li>High-impedance analog input</li>
+<li>Crystal·PLL·reference clock</li>
+<li>Communication receiver</li>
+<li>Regulator feedback</li>
+</ul>
+<h3 id="3-5-loop-area-edge-rate-harmonic">3.5 Loop area·Edge rate·Harmonic<a class="heading-link" href="#3-5-loop-area-edge-rate-harmonic" aria-label="이 절 링크">#</a></h3>
+<p>방사를 줄이는 기본은 current loop 면적과 edge energy를 줄이는 것이다.</p>
+<ul>
+<li>Hot loop를 작게 한다.</li>
+<li>Signal과 return path를 가깝게 유지한다.</li>
+<li>필요 이상으로 빠른 slew rate를 사용하지 않는다.</li>
+<li>Clock·switch node를 cable·connector·board edge에서 멀리 둔다.</li>
+<li>Source termination으로 ringing과 불필요한 고주파 성분을 줄인다.</li>
+</ul>
+<p>Clock이 100 MHz라면 300 MHz, 500 MHz 같은 odd harmonic에서 peak가 보일 수 있다. 그러나 정확한 harmonic 분포는 duty, rise/fall time, modulation에 따라 달라진다.</p>
+<h3 id="3-6-cable-connector-shield">3.6 Cable·Connector·Shield<a class="heading-link" href="#3-6-cable-connector-shield" aria-label="이 절 링크">#</a></h3>
+<p>Cable은 board trace보다 길어 낮은 주파수에서도 효율적인 안테나가 될 수 있다. Connector에 common-mode voltage가 생기면 cable 전체로 current가 흐른다.</p>
+<p>확인할 내용은 다음과 같다.</p>
+<ul>
+<li>Cable 연결 전후 emission 차이</li>
+<li>Connector 근처 ground return과 shield termination</li>
+<li>Shield를 긴 pigtail로 연결해 inductance가 커지지 않았는지</li>
+<li>I/O filter·TVS가 connector 바로 근처에 있는지</li>
+<li>Chassis와 circuit ground의 고주파 연결 의도</li>
+<li>Pair 내 불균형과 ground pin 부족</li>
+</ul>
+<p>Shield는 noise를 없애는 마법 상자가 아니다. 차폐면에 유도된 current가 낮은 impedance로 돌아갈 경로가 있어야 한다.</p>
+<h3 id="3-7-source-path-victim별-개선">3.7 Source·Path·Victim별 개선<a class="heading-link" href="#3-7-source-path-victim별-개선" aria-label="이 절 링크">#</a></h3>
+<h4 id="source를-줄임">Source를 줄임<a class="heading-link" href="#source를-줄임" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>Gate drive·slew rate 조절</li>
+<li>Snubber·termination으로 ringing 감쇠</li>
+<li>Buck hot loop와 switch node 축소</li>
+<li>Spread spectrum 사용 가능성 검토</li>
+<li>Clock frequency·drive strength 설정 최적화</li>
+</ul>
+<h4 id="path를-끊거나-impedance를-높임">Path를 끊거나 impedance를 높임<a class="heading-link" href="#path를-끊거나-impedance를-높임" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>연속된 reference plane과 stitching via</li>
+<li>Ferrite bead·LC filter·common-mode choke</li>
+<li>Shield·chassis의 low-inductance bonding</li>
+<li>Noise source와 victim 거리 증가</li>
+<li>Cable 입구에서 filter·protection 배치</li>
+</ul>
+<h4 id="victim-내성을-높임">Victim 내성을 높임<a class="heading-link" href="#victim-내성을-높임" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>Reset·input에 적절한 pull·RC filter·Schmitt trigger</li>
+<li>Differential signaling과 receiver threshold margin 확보</li>
+<li>Analog input filtering</li>
+<li>Firmware debounce·retry·fault recovery</li>
+<li>ESD 보호와 clamp current return path 확보</li>
+</ul>
+<p>대개 layout을 그대로 둔 채 filter만 추가하는 것보다 source와 coupling path를 먼저 줄이는 편이 효과적이다.</p>
+<h3 id="3-8-ferrite-bead-lc-filter-common-mode-choke-tvs">3.8 Ferrite bead·LC filter·Common-mode choke·TVS<a class="heading-link" href="#3-8-ferrite-bead-lc-filter-common-mode-choke-tvs" aria-label="이 절 링크">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>부품</th>
+<th>주 목적</th>
+<th>주요 확인값</th>
+<th>흔한 오해</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Ferrite bead</td>
+<td>고주파 differential noise에 impedance 제공</td>
+<td>impedance curve, 정격전류, DCR, DC bias</td>
+<td>모든 주파수 noise를 제거함</td>
+</tr>
+<tr>
+<td>LC·π filter</td>
+<td>Differential conducted noise 감쇠</td>
+<td>cutoff, load/source impedance, damping</td>
+<td>C와 L을 크게 하면 무조건 좋음</td>
+</tr>
+<tr>
+<td>Common-mode choke</td>
+<td>Common-mode current 감쇠</td>
+<td>CM impedance, differential current, leakage L</td>
+<td>일반 differential ripple filter와 같음</td>
+</tr>
+<tr>
+<td>TVS</td>
+<td>ESD·surge transient clamp</td>
+<td>standoff, clamp voltage, pulse rating, capacitance</td>
+<td>정상상태 ripple을 줄이는 filter임</td>
+</tr>
+<tr>
+<td>RC snubber</td>
+<td>특정 ringing 감쇠</td>
+<td>ringing frequency, R·C 손실</td>
+<td>계산·측정 없이 임의값을 추가함</td>
+</tr>
+</tbody></table></div>
+<h4 id="ferrite-bead-주의">Ferrite bead 주의<a class="heading-link" href="#ferrite-bead-주의" aria-label="이 절 링크">#</a></h4>
+<p>Bead 뒤 capacitor와 결합해 resonance를 만들 수 있다. DC current가 커질 때 impedance가 낮아질 수 있고 DCR에 의한 voltage drop·발열도 생긴다.</p>
+<h4 id="filter-배치">Filter 배치<a class="heading-link" href="#filter-배치" aria-label="이 절 링크">#</a></h4>
+<p>Filter는 noise가 board 전체로 퍼진 뒤가 아니라 source 또는 connector 경계에 둔다. Input과 output trace가 나란히 지나가면 filter를 우회해 coupling될 수 있다. Capacitor의 ground connection이 길면 고주파에서 효과가 떨어진다.</p>
+<h4 id="self-resonant-frequency와-dc-bias">Self-resonant frequency와 DC bias<a class="heading-link" href="#self-resonant-frequency와-dc-bias" aria-label="이 절 링크">#</a></h4>
+<p>Capacitor는 self-resonant frequency 아래에서 capacitive, 위에서는 inductive하게 보인다. Ceramic capacitor의 실제 capacitance는 DC bias에서 정격보다 낮을 수 있다. 부품 이름의 값만으로 filter 성능을 계산하면 안 된다.</p>
+<h3 id="3-9-문제-주파수로-source-추적하기">3.9 문제 주파수로 Source 추적하기<a class="heading-link" href="#3-9-문제-주파수로-source-추적하기" aria-label="이 절 링크">#</a></h3>
+<p>예를 들어 300 MHz 근처에서 emission peak가 보인다고 하자.</p>
+<ol>
+<li>Board의 clock 목록과 harmonic 계산</li>
+<li>DC-DC switching frequency와 harmonic·ringing 확인</li>
+<li>어떤 interface가 동작할 때 peak가 커지는지 확인</li>
+<li>Cable 연결·분리 A/B 비교</li>
+<li>Clock drive strength·spread spectrum·interface speed를 한 변수씩 변경</li>
+<li>Near-field magnetic probe로 high-current loop 주변 scan</li>
+<li>Electric-field probe로 switch node·clock node 주변 비교</li>
+<li>Peak가 source 설정을 따라 움직이는지 확인</li>
+</ol>
+<p>300 MHz가 100 MHz clock의 3차 harmonic과 일치한다고 바로 clock을 원인으로 단정하지 않는다. Clock 설정을 바꿨을 때 peak도 이동하거나 amplitude가 변하는지 evidence를 확보한다.</p>
+<h3 id="3-10-near-field-probe-기반-pre-scan">3.10 Near-field probe 기반 Pre-scan<a class="heading-link" href="#3-10-near-field-probe-기반-pre-scan" aria-label="이 절 링크">#</a></h3>
+<p>Near-field probe는 인증 chamber 결과를 그대로 재현하지는 못하지만 board의 상대적인 hot spot을 찾는 데 유용하다.</p>
+<ul>
+<li>H-field probe: current loop와 magnetic field에 민감</li>
+<li>E-field probe: 높은 voltage·dv/dt node에 민감</li>
+<li>Spectrum analyzer의 span·RBW·detector·probe 거리와 방향을 고정</li>
+<li>정상/불량 board, cable 유무, 기능 ON/OFF 조건을 같은 setup으로 비교</li>
+<li>Probe를 가까이 대면 회로에 영향을 줄 수 있음을 인지</li>
+</ul>
+<p>Pre-scan의 목적은 절대 합격 판정보다 <code>어디서, 어떤 동작에서, 어느 주파수가 강해지는가</code>를 찾는 것이다.</p>
+<h3 id="3-11-emc-디버깅-흐름">3.11 EMC 디버깅 흐름<a class="heading-link" href="#3-11-emc-디버깅-흐름" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">재현 조건 고정
+→ 문제 주파수 확인
+→ Source 후보와 harmonic 비교
+→ Near-field·기능 ON/OFF로 위치 축소
+→ Cable·return·shield에서 coupling path 확인
+→ 임시 진단 실험
+→ 회로·layout의 영구 수정
+→ 전체 기능과 EMC 재검증
+</code></pre>
+<p>진단 실험의 예는 ferrite clamp, 임시 capacitor, edge-rate 설정, shield bond 개선, cable 위치 변경이다. 이런 실험에서 좋아졌다고 그대로 양산 수정으로 적용하지 않는다. Signal quality, start-up, thermal, ESD, 신뢰성 영향을 다시 검토한다.</p>
+<h3 id="3-12-면접-요약">3.12 면접 요약<a class="heading-link" href="#3-12-면접-요약" aria-label="이 절 링크">#</a></h3>
+<blockquote>
+<p>EMC 문제는 source, coupling path, victim으로 나눠 보겠습니다. 먼저 spectrum에서 문제 주파수를 확인하고 clock·DC-DC harmonic 및 동작 mode와 연관성을 찾은 뒤, near-field probe와 cable 연결 전후 비교로 경로를 좁히겠습니다. 개선은 source의 edge와 loop를 줄이고 return path를 확보한 다음 필요한 filter·shield를 적용하는 순서가 합리적입니다. 실제 인증을 수행했다기보다, 보드 단계 pre-scan과 원인 분리 방법을 실무 관점에서 학습했습니다.</p>
+</blockquote>
+<h2 id="4-계측기와-올바른-측정">4. 계측기와 올바른 측정<a class="heading-link" href="#4-계측기와-올바른-측정" aria-label="이 절 링크">#</a></h2>
+<blockquote>
+<p>기존 <code>09</code> 통합 위치: <code>9. 계측기</code></p>
+</blockquote>
+<h3 id="4-1-계측기별-무엇을-보는가">4.1 계측기별 무엇을 보는가<a class="heading-link" href="#4-1-계측기별-무엇을-보는가" aria-label="이 절 링크">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>계측기</th>
+<th>잘 보는 것</th>
+<th>놓치기 쉬운 것</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Multimeter</td>
+<td>DC voltage, resistance, continuity</td>
+<td>빠른 droop·ripple·짧은 glitch</td>
+</tr>
+<tr>
+<td>Bench supply</td>
+<td>입력 voltage·current, current limit</td>
+<td>개별 rail의 순간 current</td>
+</tr>
+<tr>
+<td>Oscilloscope</td>
+<td>시간에 따른 analog waveform</td>
+<td>긴 software sequence의 의미</td>
+</tr>
+<tr>
+<td>Current probe</td>
+<td>Dynamic current·inrush</td>
+<td>낮은 current 해상도·probe bandwidth</td>
+</tr>
+<tr>
+<td>Logic analyzer</td>
+<td>여러 digital line, protocol sequence</td>
+<td>Analog margin·ringing·threshold 근처 noise</td>
+</tr>
+<tr>
+<td>Spectrum analyzer</td>
+<td>주파수별 energy</td>
+<td>시간-domain 원인과 protocol context</td>
+</tr>
+<tr>
+<td>Thermal camera</td>
+<td>발열 위치·상대 비교</td>
+<td>내부 junction 온도와 작은 buried short</td>
+</tr>
+</tbody></table></div>
+<p>계측기는 서로 대체 관계가 아니다. Multimeter로 3.3 V가 정상이어도 oscilloscope에서 boot 순간 2.9 V droop가 보일 수 있다. Logic analyzer에서 UART byte가 깨진 원인이 protocol 설정인지 analog ringing인지는 oscilloscope와 함께 봐야 한다.</p>
+<h3 id="4-2-oscilloscope-bandwidth-sample-rate-probe-loading">4.2 Oscilloscope Bandwidth·Sample rate·Probe loading<a class="heading-link" href="#4-2-oscilloscope-bandwidth-sample-rate-probe-loading" aria-label="이 절 링크">#</a></h3>
+<h4 id="bandwidth">Bandwidth<a class="heading-link" href="#bandwidth" aria-label="이 절 링크">#</a></h4>
+<p>Scope와 probe의 bandwidth가 낮으면 빠른 edge와 spike가 완만하고 작게 보인다. 반대로 rail ripple 측정에서는 지나치게 넓은 bandwidth가 주변 RF noise까지 포함할 수 있다. Datasheet가 20 MHz bandwidth limit 조건을 제시하면 같은 조건과 full-bandwidth 결과를 둘 다 남기는 것이 좋다.</p>
+<h4 id="sample-rate">Sample rate<a class="heading-link" href="#sample-rate" aria-label="이 절 링크">#</a></h4>
+<p>Sample rate가 부족하면 waveform 모양이 왜곡되거나 aliasing이 생긴다. 긴 시간 sequence를 잡기 위해 memory depth 없이 time span만 늘리면 sample rate가 떨어질 수 있다.</p>
+<h4 id="probe-loading">Probe loading<a class="heading-link" href="#probe-loading" aria-label="이 절 링크">#</a></h4>
+<p>Probe에는 resistance뿐 아니라 capacitance와 ground inductance가 있다. High-impedance crystal·feedback node에 probe를 대면 회로 자체가 변할 수 있다. <code>측정하는 순간 증상이 사라짐</code>도 loading을 의심할 단서다.</p>
+<h3 id="4-3-긴-ground-lead가-만드는-가짜-ringing">4.3 긴 Ground lead가 만드는 가짜 Ringing<a class="heading-link" href="#4-3-긴-ground-lead가-만드는-가짜-ringing" aria-label="이 절 링크">#</a></h3>
+<p>일반 probe의 긴 ground clip은 큰 loop inductance를 만든다. 빠른 magnetic field를 pickup하고 probe tip capacitance와 공진해 실제보다 큰 ringing이 보일 수 있다.</p>
+<p>같은 rail도 probe loop에 따라 완전히 다른 파형처럼 보일 수 있다. 왼쪽과 오른쪽의 ground 연결 면적을 먼저 비교한다.</p>
+<p><img src="assets/09-1_ripple_probing.png" alt="짧은 ground spring과 긴 ground lead의 ripple 측정 비교"></p>
+<p>오른쪽 ringing을 회로 문제로 단정하기 전에 왼쪽 방식으로 재측정해야 한다.</p>
+<pre><code class="language-text">좋은 측정: Probe tip ─ Output capacitor ─ Ground spring
+나쁜 측정: Probe tip ─ Rail, 긴 ground lead ─ 멀리 있는 GND
+</code></pre>
+<p>두 측정 결과가 다르면 회로가 변한 것이 아니라 측정 loop가 달라진 것이다. Rail ripple은 output capacitor 양단에서 짧은 ground spring으로 측정한다.</p>
+<h3 id="4-4-rail-ripple-측정-절차">4.4 Rail Ripple 측정 절차<a class="heading-link" href="#4-4-rail-ripple-측정-절차" aria-label="이 절 링크">#</a></h3>
+<ol>
+<li>Probe 배율을 scope 설정과 맞춘다.</li>
+<li>먼저 DC coupling으로 rail의 절대 voltage와 droop를 확인한다.</li>
+<li>작은 ripple을 확대할 때 AC coupling을 사용한다.</li>
+<li>Output capacitor 양단 또는 datasheet 지정 point에서 측정한다.</li>
+<li>Ground spring·coax tip처럼 작은 loop를 사용한다.</li>
+<li>Full bandwidth와 20 MHz limit 결과를 각각 저장한다.</li>
+<li>Input voltage, load, board revision, temperature, probe, coupling, bandwidth, time scale을 기록한다.</li>
+</ol>
+<p>AC coupling은 DC 성분을 제거해 작은 ripple을 보기 쉽게 하지만 매우 느린 droop 정보가 왜곡될 수 있다. Start-up waveform에는 DC coupling을 사용한다.</p>
+<h3 id="4-5-start-up-sequence-load-transient">4.5 Start-up·Sequence·Load transient<a class="heading-link" href="#4-5-start-up-sequence-load-transient" aria-label="이 절 링크">#</a></h3>
+<h4 id="start-up-sequence">Start-up·Sequence<a class="heading-link" href="#start-up-sequence" aria-label="이 절 링크">#</a></h4>
+<p>여러 rail과 reset·PG를 한 화면에 동시에 표시한다.</p>
+<ul>
+<li>Rail rising time과 monotonic 여부</li>
+<li>Rail 간 순서와 delay</li>
+<li>PG assertion 시점</li>
+<li>Reset deassertion 시점</li>
+<li>Boot load가 시작될 때 droop</li>
+</ul>
+<p>Trigger는 첫 rail enable 또는 input power rising edge에 건다. Single acquisition으로 매번 달라지는지 확인한다.</p>
+<h4 id="load-transient-2">Load transient<a class="heading-link" href="#load-transient-2" aria-label="이 절 링크">#</a></h4>
+<p>Electronic load 또는 실제 기능 ON/OFF로 load step을 만든다. Load current와 output voltage를 동시에 측정해 droop magnitude, settling time, overshoot, ringing을 본다. 실제 load step의 slew rate가 목표 workload와 유사해야 한다.</p>
+<h3 id="4-6-differential-floating-node-측정-안전">4.6 Differential·Floating node 측정 안전<a class="heading-link" href="#4-6-differential-floating-node-측정-안전" aria-label="이 절 링크">#</a></h3>
+<blockquote>
+<p><strong>안전 경고 — 전원이 인가된 board에서 resistance·continuity를 측정하지 않는다.</strong> Meter의 test current와 회로 전원이 충돌해 계측기·board가 손상되거나 잘못된 값이 나온다.</p>
+</blockquote>
+<blockquote>
+<p><strong>접지 경고 — 일반 bench oscilloscope probe의 ground clip은 대부분 보호 접지(earth)와 연결돼 있다.</strong> Ground clip을 high-side switch node나 확인되지 않은 floating potential에 연결하면 해당 node를 earth로 short할 수 있다.</p>
+</blockquote>
+<p>Floating·high-side node는 정격에 맞는 differential probe 또는 승인된 isolated 측정 방법을 사용한다. 두 일반 probe의 channel subtraction은 각 channel의 ground가 공통 earth라는 사실을 바꾸지 않으며 common-mode 정격과 mismatch 문제도 있다.</p>
+<p>Mains·고전압 회로는 이 문서의 저전압 board 절차를 그대로 적용하지 않는다. 안전 설비와 절연 계측 교육이 필요하다.</p>
+<h3 id="4-7-logic-analyzer와-protocol-decode의-한계">4.7 Logic analyzer와 Protocol decode의 한계<a class="heading-link" href="#4-7-logic-analyzer와-protocol-decode의-한계" aria-label="이 절 링크">#</a></h3>
+<p>Logic analyzer는 threshold를 넘었는지를 0·1로 기록한다. 다음 현상은 놓칠 수 있다.</p>
+<ul>
+<li>Rise time이 늦어 threshold 근처에서 불안정</li>
+<li>Overshoot·undershoot가 절대최대정격 초과</li>
+<li>Ringing이 두 번 threshold를 crossing</li>
+<li>Voltage domain mismatch</li>
+<li>Ground bounce와 common-mode shift</li>
+</ul>
+<p>Protocol decode에서 NACK·framing error가 보이면 oscilloscope로 SDA/SCL 또는 UART RX의 실제 waveform과 ground reference를 확인한다.</p>
+<h3 id="4-8-측정-조건-기록-양식">4.8 측정 조건 기록 양식<a class="heading-link" href="#4-8-측정-조건-기록-양식" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">Board / Revision:
+Serial / Lot:
+Input supply / Current limit:
+Firmware / Register setting:
+Temperature / Warm-up time:
+Load / Operating mode:
+Measurement point:
+Instrument / Probe / Ratio:
+Coupling / Bandwidth / Sample rate:
+Trigger / Time scale:
+Observed value:
+Golden-board value:
+Screenshot filename:
+Conclusion / Next action:
+</code></pre>
+<p>Screenshot만 남기면 나중에 재현하기 어렵다. Probe 위치와 ground 연결을 사진으로 함께 남기면 측정 setup 차이를 줄일 수 있다.</p>
+<h3 id="4-9-면접-요약">4.9 면접 요약<a class="heading-link" href="#4-9-면접-요약" aria-label="이 절 링크">#</a></h3>
+<blockquote>
+<p>Multimeter는 정적 voltage와 short 확인, oscilloscope는 ripple·droop·clock·reset waveform, logic analyzer는 여러 digital signal과 protocol 흐름을 보는 데 적합합니다. 특히 rail ripple은 output capacitor 양단에서 짧은 ground spring으로 측정하고 bandwidth와 coupling 조건을 기록해야 합니다. 긴 ground lead가 가짜 ringing을 만들 수 있고 일반 scope ground는 earth reference이므로 floating·high-side node에는 differential probe가 필요합니다. 직접 모든 장비를 사용해봤다고 확대하기보다, 사용 경험과 학습한 측정 원칙을 구분해 설명하겠습니다.</p>
+</blockquote>
+<h2 id="5-체계적인-보드-디버깅">5. 체계적인 보드 디버깅<a class="heading-link" href="#5-체계적인-보드-디버깅" aria-label="이 절 링크">#</a></h2>
+<blockquote>
+<p>기존 <code>09</code> 통합 위치: <code>11. 문제 분석 공통 틀</code></p>
+</blockquote>
+<h3 id="5-1-증상과-재현-조건을-먼저-고정한다">5.1 증상과 재현 조건을 먼저 고정한다<a class="heading-link" href="#5-1-증상과-재현-조건을-먼저-고정한다" aria-label="이 절 링크">#</a></h3>
+<p><code>안 된다</code>, <code>가끔 죽는다</code>, <code>noise가 많다</code>는 디버깅 가능한 증상이 아니다. 관찰 가능한 조건으로 다시 적는다.</p>
+<pre><code class="language-text">나쁜 정의: 가끔 boot가 안 됨
+좋은 정의: 상온 cold boot 100회 중 7회, 5 V rail 인가 후 UART 첫 문자가 없고
+           0.9 V rail이 40 ms 간격으로 재시작함
+</code></pre>
+<p>기록할 조건은 board serial/revision, 부품 lot, firmware, input supply, cable, load, temperature, 동작 시간이다. 재현 조건을 고정하지 않으면 서로 다른 고장을 한 문제로 섞거나, 같은 고장을 다른 문제로 오해한다.</p>
+<h3 id="5-2-정상-기준과-golden-board">5.2 정상 기준과 Golden board<a class="heading-link" href="#5-2-정상-기준과-golden-board" aria-label="이 절 링크">#</a></h3>
+<p>정상 기준은 단순히 <code>동작한다</code>가 아니다.</p>
+<ul>
+<li>각 rail voltage·ripple·sequence</li>
+<li>Clock frequency·amplitude·start timing</li>
+<li>Reset assertion/deassertion</li>
+<li>Strap level</li>
+<li>Boot log와 주요 register</li>
+<li>Idle·peak current</li>
+<li>주요 부품 온도</li>
+<li>Interface waveform·error counter</li>
+</ul>
+<p>Golden board도 절대 진실은 아니다. 같은 revision과 BOM인지, firmware와 setup이 같은지 확인한다. 정상·불량을 같은 probe, 같은 point, 같은 scale로 비교한다.</p>
+<h3 id="5-3-문서를-보는-순서">5.3 문서를 보는 순서<a class="heading-link" href="#5-3-문서를-보는-순서" aria-label="이 절 링크">#</a></h3>
+<ol>
+<li>Block diagram: 어느 기능과 rail이 연결되는가</li>
+<li>Schematic: source, load, enable, reset, interface 경계</li>
+<li>Power tree·sequence table</li>
+<li>BOM: part number, tolerance, 대체 부품</li>
+<li>PCB layout: 실제 current path, layer, via, placement</li>
+<li>Datasheet·reference layout</li>
+<li>Errata·PCN·known issue</li>
+<li>Firmware log·register dump</li>
+</ol>
+<p>회로도 net 이름만 따라가지 말고 connector–protection–level shifter–device pin까지 end-to-end로 본다.</p>
+<h3 id="5-4-전원-인가-전-검사">5.4 전원 인가 전 검사<a class="heading-link" href="#5-4-전원-인가-전-검사" aria-label="이 절 링크">#</a></h3>
+<h4 id="육안-검사">육안 검사<a class="heading-link" href="#육안-검사" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>부품 방향과 pin 1</li>
+<li>Solder bridge, tombstone, 미실장·오실장</li>
+<li>Connector·socket pin 손상</li>
+<li>Rework 흔적과 pad lift</li>
+<li>Foreign object, flux, 오염</li>
+<li>Board revision과 BOM variant</li>
+</ul>
+<h4 id="전기적-검사">전기적 검사<a class="heading-link" href="#전기적-검사" aria-label="이 절 링크">#</a></h4>
+<blockquote>
+<p>반드시 전원을 끄고 capacitor가 방전된 상태에서 수행한다.</p>
+</blockquote>
+<ul>
+<li>주요 rail-to-ground resistance</li>
+<li>정상 board와 resistance·diode-mode 비교</li>
+<li>Fuse·0 Ω resistor·inductor 양단 continuity</li>
+<li>전원 입력 polarity와 보호 소자</li>
+<li>서로 다른 rail 사이 unexpected short</li>
+</ul>
+<p>낮은 core rail은 정상적으로 resistance가 낮을 수 있다. <code>몇 Ω이면 short</code> 같은 단일 기준 대신 정상 board, SoC datasheet, 시간에 따른 capacitor charging behavior를 비교한다.</p>
+<h3 id="5-5-current-limit을-사용한-최초-전원-인가">5.5 Current limit을 사용한 최초 전원 인가<a class="heading-link" href="#5-5-current-limit을-사용한-최초-전원-인가" aria-label="이 절 링크">#</a></h3>
+<ol>
+<li>예상 input voltage 확인</li>
+<li>Current limit을 낮게 설정</li>
+<li>Board 기능을 최소 구성으로 둠</li>
+<li>Voltage를 서서히 올리거나 짧게 인가</li>
+<li>Input current와 주요 rail 확인</li>
+<li>비정상 current면 즉시 차단</li>
+<li>발열·냄새·소리 확인</li>
+<li>정상 범위가 확인되면 limit을 단계적으로 올림</li>
+</ol>
+<p>Current limit이 너무 낮으면 정상 start-up inrush 때문에 boot가 반복될 수 있다. 너무 높으면 short에서 부품을 손상시킨다. 정상 board의 start-up current waveform이 좋은 기준이다.</p>
+<h3 id="5-6-power-clock-reset-boot-memory-interface">5.6 Power→Clock→Reset→Boot→Memory→Interface<a class="heading-link" href="#5-6-power-clock-reset-boot-memory-interface" aria-label="이 절 링크">#</a></h3>
+<p>Boot 실패를 볼 때 기반 조건부터 위로 올라간다.</p>
+<p>다음 흐름은 전원 인가 직후부터 root cause와 corner 재검증까지의 전체 분기다. 중간 단계가 실패하면 점선을 따라 하위 기반으로 돌아간다.</p>
+<p><img src="assets/09-1_board_debug_flow.png" alt="재현부터 corner 재검증까지의 board debug 흐름"></p>
+<p><code>Boot Log가 없다</code>는 이유로 software만 보지 않고 power·clock·reset·strap으로 되돌아가는 것이 핵심이다.</p>
+<pre><code class="language-text">Power rail와 sequence 정상?
+→ Reference clock 존재·안정?
+→ Reset이 올바른 시점에 해제?
+→ Boot strap·mode 정상?
+→ JTAG·UART 관찰 가능?
+→ Boot ROM·Flash access?
+→ DDR init·training?
+→ PCIe/CXL·peripheral init?
+→ Driver·application?
+</code></pre>
+<p>상위 software log만 고치기 전에 하위 기반이 안정적인지 확인한다. 반대로 rail이 정상이라는 이유만으로 무조건 HW를 배제하지 않는다. Register와 log를 이용해 HW/SW 경계를 옮겨가며 범위를 줄인다.</p>
+<h3 id="5-7-golden-board-비교와-swap-test">5.7 Golden board 비교와 Swap test<a class="heading-link" href="#5-7-golden-board-비교와-swap-test" aria-label="이 절 링크">#</a></h3>
+<p>Swap test는 문제가 무엇을 따라가는지 확인한다.</p>
+<ul>
+<li>정상 cable ↔ 의심 cable</li>
+<li>정상 memory/module ↔ 의심 module</li>
+<li>정상 power adapter ↔ 의심 adapter</li>
+<li>정상 board의 socketed component ↔ 의심 component</li>
+<li>동일 image·firmware 적용</li>
+</ul>
+<p>한 번에 하나만 바꾸고 ESD·socket 손상·rework risk를 고려한다. BGA처럼 교체 자체가 큰 변수를 추가하는 부품은 초기 단계 swap 대상으로 적합하지 않다.</p>
+<h3 id="5-8-half-split-신호-주입-register-readback">5.8 Half-split·신호 주입·Register readback<a class="heading-link" href="#5-8-half-split-신호-주입-register-readback" aria-label="이 절 링크">#</a></h3>
+<h4 id="half-split">Half-split<a class="heading-link" href="#half-split" aria-label="이 절 링크">#</a></h4>
+<p>긴 signal chain의 중간 지점에서 관찰해 앞단과 뒷단 중 어느 쪽 문제인지 나눈다.</p>
+<pre><code class="language-text">Sensor → ADC → FPGA → DDR → Display
+                 ↑ 중간 data/ILA 확인
+</code></pre>
+<h4 id="신호-주입">신호 주입<a class="heading-link" href="#신호-주입" aria-label="이 절 링크">#</a></h4>
+<p>알려진 pattern·clock·loopback data를 넣어 경계를 확인한다. 주입 source의 voltage, impedance, timing이 대상 회로와 호환되는지 먼저 본다.</p>
+<h4 id="register-readback">Register readback<a class="heading-link" href="#register-readback" aria-label="이 절 링크">#</a></h4>
+<p>Write한 configuration이 실제로 저장됐는지, status bit가 어느 단계에서 멈췄는지 확인한다. Readback이 된다는 사실은 control path가 일부 살아 있다는 강한 증거다.</p>
+<h3 id="5-9-short-위치-탐색과-voltage-injection">5.9 Short 위치 탐색과 Voltage injection<a class="heading-link" href="#5-9-short-위치-탐색과-voltage-injection" aria-label="이 절 링크">#</a></h3>
+<blockquote>
+<p>Voltage injection은 낮은 전압과 엄격한 current limit에서 시작한다. 대상 rail의 정상 전압, absolute maximum rating, 다른 rail·IC로의 역전류 경로를 먼저 확인한다.</p>
+</blockquote>
+<p>일반적인 사고 순서는 다음과 같다.</p>
+<ol>
+<li>전원 OFF 상태의 resistance로 short rail 확인</li>
+<li>Schematic에서 해당 rail의 load 목록 작성</li>
+<li>분리 가능한 0 Ω·inductor·jumper 기준으로 범위 축소</li>
+<li>Rail 정상 전압보다 낮은 voltage로 current 제한 주입</li>
+<li>Thermal camera, IPA 증발, freeze spray 등으로 상대 발열점 관찰</li>
+<li>의심 부품 제거 전 주변 capacitor·ESD diode·IC pin 확인</li>
+</ol>
+<p>SoC core rail에 높은 전압을 주입하면 즉시 손상될 수 있다. 다른 rail이 꺼진 상태에서 I/O protection diode를 통해 역급전될 수도 있다. 절차를 모르면 무리하게 시행하지 않는다.</p>
+<h3 id="5-10-간헐-불량-재현">5.10 간헐 불량 재현<a class="heading-link" href="#5-10-간헐-불량-재현" aria-label="이 절 링크">#</a></h3>
+<p>간헐 불량은 조건을 의도적으로 변화시켜 확률을 높인다.</p>
+<ul>
+<li>Temperature: cold spray, chamber, local heating</li>
+<li>Voltage: input·rail tolerance 범위의 high/low corner</li>
+<li>Load: idle, peak, burst, 동시 interface 동작</li>
+<li>Time: 장시간 soak, 반복 power cycle</li>
+<li>Mechanical: connector·cable, board flex는 손상 없이 통제</li>
+<li>Software: firmware version, timing, retry count</li>
+</ul>
+<p>온도 의존 문제는 solder crack뿐 아니라 oscillator start-up, regulator current limit, timing margin, capacitor ESR, leakage 변화일 수 있다.</p>
+<h3 id="5-11-한-변수와-debug-log">5.11 한 변수와 Debug log<a class="heading-link" href="#5-11-한-변수와-debug-log" aria-label="이 절 링크">#</a></h3>
+<p>한 실험에서 두 가지를 바꾸면 좋아진 이유를 알 수 없다. 모든 실험은 다음 형식으로 남긴다.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>조건</th>
+<th>관찰</th>
+<th>가설</th>
+<th>한 가지 변경</th>
+<th>결과</th>
+<th>다음 행동</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Cold boot, 25°C, FW A</td>
+<td>0.9 V 재시작</td>
+<td>Peak load로 OCP</td>
+<td>Current limit 2 A→3 A</td>
+<td>실패율 7%→0%</td>
+<td>Supply limit과 board rail 분리 측정</td>
+</tr>
+</tbody></table></div>
+<p>상관관계는 원인 증명이 아니다. Bench supply limit을 올려 좋아졌다면 adapter·cable drop, board regulator, 실제 peak current를 각각 확인해야 한다.</p>
+<h3 id="5-12-수정-후-재검증">5.12 수정 후 재검증<a class="heading-link" href="#5-12-수정-후-재검증" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>원래 재현 조건에서 충분한 반복 횟수</li>
+<li>정상 동작 기능 전체 regression</li>
+<li>Voltage·temperature·load corner</li>
+<li>다른 board serial·lot</li>
+<li>수정이 SI·EMI·thermal·boot time에 준 부작용</li>
+<li>Root cause와 escape point 문서화</li>
+<li>양산 test·inspection에서 검출 가능한 항목 추가</li>
+</ul>
+<p><code>한 번 boot 됐다</code>는 해결이 아니다. 실패율과 margin이 개선됐는지 확인한다.</p>
+<hr>
+<h2 id="6-증상별-실전-사례">6. 증상별 실전 사례<a class="heading-link" href="#6-증상별-실전-사례" aria-label="이 절 링크">#</a></h2>
+<blockquote>
+<p>기존 <code>09</code> 통합 위치: <code>11. 문제 분석 공통 틀</code> 뒤의 사례 모음</p>
+</blockquote>
+<h3 id="6-1-전원-인가-직후-current-limit에-걸림">6.1 전원 인가 직후 Current limit에 걸림<a class="heading-link" href="#6-1-전원-인가-직후-current-limit에-걸림" aria-label="이 절 링크">#</a></h3>
+<h4 id="증상과-재현-조건">증상과 재현 조건<a class="heading-link" href="#증상과-재현-조건" aria-label="이 절 링크">#</a></h4>
+<p>12 V를 인가하면 bench supply가 CV에서 CC mode로 바뀌고 voltage가 2 V 근처로 떨어진다. 모든 cable·module을 제거해도 동일하다.</p>
+<h4 id="우선-안전-확인">우선 안전 확인<a class="heading-link" href="#우선-안전-확인" aria-label="이 절 링크">#</a></h4>
+<p>즉시 전원을 끈다. Current limit을 높여 억지로 켜지 않는다. 부품이 비정상적으로 뜨거웠다면 충분히 식힌 뒤 무전원 측정을 한다.</p>
+<h4 id="가능한-원인">가능한 원인<a class="heading-link" href="#가능한-원인" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>Input rail solder bridge·역삽 부품</li>
+<li>TVS·input capacitor short</li>
+<li>Buck MOSFET failure</li>
+<li>특정 downstream rail short</li>
+<li>SoC·FPGA 내부 손상</li>
+<li>잘못된 polarity·adapter</li>
+<li>정상 inrush인데 supply current limit이 과도하게 낮음</li>
+</ul>
+<h4 id="측정-순서">측정 순서<a class="heading-link" href="#측정-순서" aria-label="이 절 링크">#</a></h4>
+<ol>
+<li>Input polarity와 board revision 확인</li>
+<li>무전원 input-to-ground resistance 측정</li>
+<li>정상 board와 resistance·diode-mode 비교</li>
+<li>Fuse·0 Ω·inductor 경계로 downstream rail 분리 가능성 확인</li>
+<li>낮은 current limit으로 짧게 인가해 어느 rail이 올라오지 않는지 측정</li>
+<li>안전 조건을 확인한 뒤 낮은 voltage injection과 발열점 탐색</li>
+</ol>
+<h4 id="결과별-판단">결과별 판단<a class="heading-link" href="#결과별-판단" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>Input 바로 뒤 resistance가 매우 낮음: TVS·input capacitor·reverse protection 우선</li>
+<li>특정 inductor load 쪽만 낮음: 해당 downstream rail load 조사</li>
+<li>Resistance는 유사하지만 start-up만 실패: inrush, soft-start, supply cable drop, sequence 확인</li>
+<li>특정 IC만 빠르게 발열: IC 자체 short 또는 다른 rail에서 역급전 가능</li>
+</ul>
+<h4 id="임시-실험과-수정-방향">임시 실험과 수정 방향<a class="heading-link" href="#임시-실험과-수정-방향" aria-label="이 절 링크">#</a></h4>
+<p>의심 capacitor를 무작정 떼기보다 schematic의 rail load를 목록화하고 분리 가능한 경계부터 확인한다. Root cause가 solder bridge면 layout clearance·AOI 조건, 부품 short면 derating·vendor lot, 설계 inrush면 soft-start·input bulk·current budget을 수정한다.</p>
+<h4 id="재검증">재검증<a class="heading-link" href="#재검증" aria-label="이 절 링크">#</a></h4>
+<p>Cold/hot start, 최소·최대 input, 여러 board에서 inrush waveform과 peak current를 비교한다. 보호 소자와 regulator 온도도 확인한다.</p>
+<h4 id="면접에서-말하기">면접에서 말하기<a class="heading-link" href="#면접에서-말하기" aria-label="이 절 링크">#</a></h4>
+<blockquote>
+<p>과전류가 발생하면 먼저 current limit을 올리지 않고 전원을 차단하겠습니다. 무전원 resistance를 정상 board와 비교하고 전원 트리의 분리 지점으로 범위를 줄인 뒤, 안전한 낮은 전압 주입과 열 관찰로 short 위치를 찾겠습니다.</p>
+</blockquote>
+<h3 id="6-2-buck-출력-ripple이-큼">6.2 Buck 출력 Ripple이 큼<a class="heading-link" href="#6-2-buck-출력-ripple이-큼" aria-label="이 절 링크">#</a></h3>
+<h4 id="증상과-재현-조건-2">증상과 재현 조건<a class="heading-link" href="#증상과-재현-조건-2" aria-label="이 절 링크">#</a></h4>
+<p>5 V Buck 출력에서 200 mVpp ringing이 보이며 load가 커질수록 심해진다.</p>
+<h4 id="우선-안전-확인-2">우선 안전 확인<a class="heading-link" href="#우선-안전-확인-2" aria-label="이 절 링크">#</a></h4>
+<p>출력 overshoot가 load의 absolute maximum을 넘는지 확인한다. Probe ground가 high-side·switch node에 잘못 연결되지 않았는지 본다.</p>
+<h4 id="가능한-원인-2">가능한 원인<a class="heading-link" href="#가능한-원인-2" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>긴 probe ground가 만든 측정 artifact</li>
+<li>Input·output capacitor 실장 누락·부적합</li>
+<li>Inductor 포화 또는 잘못된 part</li>
+<li>Hot loop가 큰 layout</li>
+<li>Feedback coupling·보상 불안정</li>
+<li>Pulse skipping 등 정상 light-load mode 오해</li>
+<li>입력 supply·cable의 ripple</li>
+</ul>
+<h4 id="측정-순서-2">측정 순서<a class="heading-link" href="#측정-순서-2" aria-label="이 절 링크">#</a></h4>
+<ol>
+<li>Output capacitor 양단에서 ground spring으로 재측정</li>
+<li>Full bandwidth와 20 MHz limit 결과 저장</li>
+<li>Input ripple, switch node, output ripple의 주파수 correlation</li>
+<li>Load current를 단계별 변경</li>
+<li>Inductor part number·포화전류·온도 확인</li>
+<li>Output capacitor 실제 part·DC bias·ESR 확인</li>
+<li>Datasheet reference layout과 hot loop·feedback 비교</li>
+</ol>
+<h4 id="결과별-판단-2">결과별 판단<a class="heading-link" href="#결과별-판단-2" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>Ground spring 사용 후 ringing이 크게 감소: 측정 artifact 비중 큼</li>
+<li>Switching edge마다 고주파 ringing: hot loop·기생 L/C·snubber 검토</li>
+<li>느린 envelope와 긴 settling: loop stability·load transient 문제</li>
+<li>Light load에서만 burst: datasheet의 PFM/pulse-skip 동작 여부</li>
+<li>Input과 output에 같은 주파수: input filter·supply impedance·layout 확인</li>
+</ul>
+<h4 id="임시-실험과-수정-방향-2">임시 실험과 수정 방향<a class="heading-link" href="#임시-실험과-수정-방향-2" aria-label="이 절 링크">#</a></h4>
+<p>Datasheet 허용 범위 안에서 local capacitor를 임시 추가하거나 load mode를 변경해 sensitivity를 확인할 수 있다. Snubber는 ringing frequency와 손실을 측정해 설계하며 임의값을 양산 적용하지 않는다.</p>
+<h4 id="재검증-2">재검증<a class="heading-link" href="#재검증-2" aria-label="이 절 링크">#</a></h4>
+<p>Minimum/typical/maximum load, input corner, temperature, start-up, efficiency, EMI를 다시 측정한다.</p>
+<h4 id="면접에서-말하기-2">면접에서 말하기<a class="heading-link" href="#면접에서-말하기-2" aria-label="이 절 링크">#</a></h4>
+<blockquote>
+<p>Ripple이 크면 먼저 output capacitor 양단에서 짧은 ground spring으로 다시 측정해 artifact를 배제하겠습니다. 그다음 input ripple, switch node, inductor 포화, output capacitor, feedback와 load transient 순서로 확인해 layout 문제와 loop 불안정을 분리하겠습니다.</p>
+</blockquote>
+<h3 id="6-3-ldo가-특정-output-capacitor에서-발진">6.3 LDO가 특정 Output capacitor에서 발진<a class="heading-link" href="#6-3-ldo가-특정-output-capacitor에서-발진" aria-label="이 절 링크">#</a></h3>
+<h4 id="증상과-재현-조건-3">증상과 재현 조건<a class="heading-link" href="#증상과-재현-조건-3" aria-label="이 절 링크">#</a></h4>
+<p>10 µF ceramic capacitor에서는 정상인데 대체 부품 1 µF를 사용한 board에서 30 kHz 진동과 과열이 발생한다.</p>
+<h4 id="우선-안전-확인-3">우선 안전 확인<a class="heading-link" href="#우선-안전-확인-3" aria-label="이 절 링크">#</a></h4>
+<p>출력 peak가 load 정격을 넘는지 확인하고, LDO가 과열되면 전원을 차단한다. Probe loading이 발진을 바꾸는지 기록한다.</p>
+<h4 id="가능한-원인-3">가능한 원인<a class="heading-link" href="#가능한-원인-3" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>Datasheet 최소 output capacitance 미달</li>
+<li>허용 ESR 범위 이탈</li>
+<li>DC bias로 유효 capacitance 감소</li>
+<li>Capacitor와 LDO ground loop가 김</li>
+<li>Input capacitor·source impedance 문제</li>
+<li>특정 load range에서 loop margin 부족</li>
+<li>대체 LDO의 안정 조건 차이</li>
+</ul>
+<h4 id="측정-순서-3">측정 순서<a class="heading-link" href="#측정-순서-3" aria-label="이 절 링크">#</a></h4>
+<ol>
+<li>LDO와 capacitor 정확한 part number 확인</li>
+<li>Datasheet stability 조건과 ESR graph 확인</li>
+<li>DC bias·온도를 고려한 유효 capacitance 확인</li>
+<li>Input과 output을 동시에 측정</li>
+<li>Load를 min→max로 sweep</li>
+<li>Capacitor를 reference BOM과 swap</li>
+<li>Layout의 capacitor–LDO ground loop 비교</li>
+</ol>
+<h4 id="결과별-판단-3">결과별 판단<a class="heading-link" href="#결과별-판단-3" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>Reference capacitor로 정상: capacitance·ESR·부품 불일치 가능성</li>
+<li>Load에 따라 발진 주파수·크기 변화: loop stability 가능성</li>
+<li>Input도 함께 흔들림: upstream source impedance·input capacitor 확인</li>
+<li>Probe를 대면 정상: node impedance와 probe capacitance 영향</li>
+</ul>
+<h4 id="임시-실험과-수정-방향-3">임시 실험과 수정 방향<a class="heading-link" href="#임시-실험과-수정-방향-3" aria-label="이 절 링크">#</a></h4>
+<p>Datasheet 허용 범위의 capacitor·ESR 조합으로 A/B test한다. 최종 수정은 BOM·derating·layout과 대체 부품 승인 조건에 반영한다.</p>
+<h4 id="재검증-3">재검증<a class="heading-link" href="#재검증-3" aria-label="이 절 링크">#</a></h4>
+<p>No-load/min/max load, input dropout 근처, 온도 corner, start-up·shutdown, 대체 부품 lot를 확인한다.</p>
+<h4 id="면접에서-말하기-3">면접에서 말하기<a class="heading-link" href="#면접에서-말하기-3" aria-label="이 절 링크">#</a></h4>
+<blockquote>
+<p>LDO 발진은 단순히 capacitor 값을 키우는 문제가 아니라 regulator가 요구하는 capacitance와 ESR 안정 영역을 확인해야 합니다. 실제 유효 capacitance와 layout loop, load range를 점검하고 reference 부품 swap으로 원인을 분리하겠습니다.</p>
+</blockquote>
+<h3 id="6-4-boot-순간-rail-droop와-reset-반복">6.4 Boot 순간 Rail droop와 Reset 반복<a class="heading-link" href="#6-4-boot-순간-rail-droop와-reset-반복" aria-label="이 절 링크">#</a></h3>
+<h4 id="증상과-재현-조건-4">증상과 재현 조건<a class="heading-link" href="#증상과-재현-조건-4" aria-label="이 절 링크">#</a></h4>
+<p>전원 인가 후 UART banner가 일부 출력되다가 reset되고 같은 동작이 반복된다. 0.9 V core rail이 boot 시점에 80 mV 떨어진다.</p>
+<h4 id="우선-안전-확인-4">우선 안전 확인<a class="heading-link" href="#우선-안전-확인-4" aria-label="이 절 링크">#</a></h4>
+<p>Rail이 SoC 최소 전압 아래로 반복 진입하는지, regulator·SoC가 과열되는지 확인한다. 무리한 reset 반복은 Flash·filesystem에 영향을 줄 수 있어 횟수를 제한한다.</p>
+<h4 id="가능한-원인-4">가능한 원인<a class="heading-link" href="#가능한-원인-4" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>Boot 순간 peak current와 regulator transient 부족</li>
+<li>Bench supply current limit·cable drop</li>
+<li>Bulk/local decoupling 부족·배치 불량</li>
+<li>OCP·UVLO hiccup</li>
+<li>PG·reset threshold·delay 문제</li>
+<li>DDR training·interface enable 시 비정상 부하</li>
+<li>Firmware가 watchdog reset을 일으킴</li>
+</ul>
+<h4 id="측정-순서-4">측정 순서<a class="heading-link" href="#측정-순서-4" aria-label="이 절 링크">#</a></h4>
+<ol>
+<li>Input, core rail, PG, reset을 동시 측정</li>
+<li>UART log의 마지막 시점과 waveform correlation</li>
+<li>Bench supply terminal과 board input을 각각 측정</li>
+<li>Current limit과 cable voltage drop 확인</li>
+<li>Boot 단계별 기능·firmware option으로 load 시점 변화</li>
+<li>Golden board의 droop·settling time과 비교</li>
+</ol>
+<h4 id="결과별-판단-4">결과별 판단<a class="heading-link" href="#결과별-판단-4" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>Input도 함께 하락: source·cable·connector·input bulk</li>
+<li>Input 정상, output만 하락: regulator current limit·transient·layout·load</li>
+<li>Rail 정상인데 reset assert: reset supervisor·watchdog·software 원인</li>
+<li>DDR 단계에서만 발생: DDR rail·Vref·training·termination과 peak load 확인</li>
+</ul>
+<h4 id="임시-실험과-수정-방향-4">임시 실험과 수정 방향<a class="heading-link" href="#임시-실험과-수정-방향-4" aria-label="이 절 링크">#</a></h4>
+<p>Current limit·짧은 cable·datasheet 허용 local capacitor로 sensitivity를 확인한다. Firmware에서 기능을 단계적으로 enable해 load source를 찾을 수 있다. 최종 수정은 regulator sizing, PDN, reset timing 또는 firmware sequence에 반영한다.</p>
+<h4 id="재검증-4">재검증<a class="heading-link" href="#재검증-4" aria-label="이 절 링크">#</a></h4>
+<p>Cold/warm boot 반복, 최소·최대 input, 고온·저온, 여러 firmware와 peripheral 조합에서 droop margin과 reset 횟수를 확인한다.</p>
+<h4 id="면접에서-말하기-4">면접에서 말하기<a class="heading-link" href="#면접에서-말하기-4" aria-label="이 절 링크">#</a></h4>
+<blockquote>
+<p>Reset 반복은 rail droop와 결과가 동시에 보이도록 input, core rail, PG, reset, boot log를 시간축으로 맞추겠습니다. Supply 문제인지 regulator transient인지, watchdog 같은 software reset인지 경계를 나눠 확인하겠습니다.</p>
+</blockquote>
+<h3 id="6-5-uart-i²c-spi가-간헐적으로-깨짐">6.5 UART·I²C·SPI가 간헐적으로 깨짐<a class="heading-link" href="#6-5-uart-i²c-spi가-간헐적으로-깨짐" aria-label="이 절 링크">#</a></h3>
+<h4 id="증상과-재현-조건-5">증상과 재현 조건<a class="heading-link" href="#증상과-재현-조건-5" aria-label="이 절 링크">#</a></h4>
+<p>상온에서는 정상이지만 cable을 길게 연결하거나 CPU load가 높을 때 I²C NACK와 UART framing error가 증가한다.</p>
+<h4 id="우선-안전-확인-5">우선 안전 확인<a class="heading-link" href="#우선-안전-확인-5" aria-label="이 절 링크">#</a></h4>
+<p>Voltage domain과 absolute maximum을 확인한다. Open-drain line에 push-pull driver가 충돌하지 않는지, connector ground가 연결됐는지 본다.</p>
+<h4 id="가능한-원인-5">가능한 원인<a class="heading-link" href="#가능한-원인-5" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>Pull-up 값이 커 rise time이 느림</li>
+<li>Pull-up 전압·level shifter 방향 오류</li>
+<li>Long cable capacitance·reflection·crosstalk</li>
+<li>Ground reference 차이·ground bounce</li>
+<li>Clock frequency·sampling 설정 불일치</li>
+<li>Pin mux·protocol configuration·firmware race</li>
+<li>ESD·EMI coupling</li>
+<li>Logic analyzer에서는 안 보이는 analog threshold 문제</li>
+</ul>
+<h4 id="측정-순서-5">측정 순서<a class="heading-link" href="#측정-순서-5" aria-label="이 절 링크">#</a></h4>
+<ol>
+<li>Schematic에서 voltage domain·pull-up·level shifter 확인</li>
+<li>Oscilloscope로 high/low level, rise/fall time, ringing 측정</li>
+<li>Logic analyzer decode와 waveform 시간 맞춤</li>
+<li>Cable 길이·speed·pull-up을 한 변수씩 변경</li>
+<li>CPU load·interrupt·DMA와 error counter correlation</li>
+<li>정상 board·다른 cable·다른 firmware 비교</li>
+</ol>
+<h4 id="결과별-판단-5">결과별 판단<a class="heading-link" href="#결과별-판단-5" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>I²C rise time이 spec 초과: pull-up·bus capacitance 조정</li>
+<li>Ringing이 threshold 재통과: termination·series resistor·layout 검토</li>
+<li>Waveform 정상, protocol order 오류: firmware·driver</li>
+<li>Cable 연결 시 ground shift: return conductor·shield·common-mode 경로 확인</li>
+<li>온도에서만 level 변화: leakage·level shifter·pull 저항 margin</li>
+</ul>
+<h4 id="임시-실험과-수정-방향-5">임시 실험과 수정 방향<a class="heading-link" href="#임시-실험과-수정-방향-5" aria-label="이 절 링크">#</a></h4>
+<p>Bus speed를 낮추거나 datasheet 범위에서 pull-up·series resistor를 바꿔 margin 변화를 본다. 임시 변경이 원인을 지지하면 RC timing, power, EMI까지 계산해 최종값을 선정한다.</p>
+<h4 id="재검증-5">재검증<a class="heading-link" href="#재검증-5" aria-label="이 절 링크">#</a></h4>
+<p>최대 cable·capacitance, speed, voltage, temperature, 동시 traffic에서 장시간 error count를 확인한다.</p>
+<h4 id="면접에서-말하기-5">면접에서 말하기<a class="heading-link" href="#면접에서-말하기-5" aria-label="이 절 링크">#</a></h4>
+<blockquote>
+<p>통신 불량은 protocol 설정만 보지 않고 voltage domain, pull-up, rise time, ringing, ground reference를 oscilloscope로 확인하겠습니다. Logic analyzer decode와 analog waveform을 같은 시간축으로 비교해 HW와 firmware를 나누겠습니다.</p>
+</blockquote>
+<h3 id="6-6-fpga-programming-후-system-boot가-진행되지-않음">6.6 FPGA Programming 후 System boot가 진행되지 않음<a class="heading-link" href="#6-6-fpga-programming-후-system-boot가-진행되지-않음" aria-label="이 절 링크">#</a></h3>
+<h4 id="증상과-재현-조건-6">증상과 재현 조건<a class="heading-link" href="#증상과-재현-조건-6" aria-label="이 절 링크">#</a></h4>
+<p>JTAG programming은 성공하고 DONE pin도 올라오지만 UART boot log가 없고 peripheral이 동작하지 않는다.</p>
+<h4 id="우선-안전-확인-6">우선 안전 확인<a class="heading-link" href="#우선-안전-확인-6" aria-label="이 절 링크">#</a></h4>
+<p>I/O bank voltage와 bitstream I/O standard가 맞는지 확인한다. Output contention 가능성이 있으면 관련 connector·peripheral을 분리한다.</p>
+<h4 id="가능한-원인-6">가능한 원인<a class="heading-link" href="#가능한-원인-6" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>Configuration은 성공했지만 user clock·reset이 없음</li>
+<li>Pin assignment·I/O standard 오류</li>
+<li>PLL/MMCM lock 실패</li>
+<li>Timing constraint·CDC 문제</li>
+<li>CPU reset vector·memory initialization 문제</li>
+<li>DDR calibration 실패</li>
+<li>UART pin mux·baud·firmware image 오류</li>
+<li>Power rail droop</li>
+</ul>
+<h4 id="측정-순서-6">측정 순서<a class="heading-link" href="#측정-순서-6" aria-label="이 절 링크">#</a></h4>
+<ol>
+<li>Power rail, configuration status, clock, reset 확인</li>
+<li>PLL lock, heartbeat, debug pin 같은 최소 관찰점 확인</li>
+<li>ILA로 CPU reset release·PC·bus transaction 확인</li>
+<li>UART TX pin과 baud 실제 waveform 확인</li>
+<li>Memory map·firmware link address·boot image 확인</li>
+<li>DDR init을 우회한 on-chip memory minimal test</li>
+<li>Post-implementation timing report·constraint 확인</li>
+</ol>
+<h4 id="결과별-판단-6">결과별 판단<a class="heading-link" href="#결과별-판단-6" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>DONE만 정상, user clock 없음: oscillator·clock pin·PLL 설정</li>
+<li>PC가 reset vector에서 멈춤: ROM·address map·reset vector</li>
+<li>On-chip memory test 정상, DDR 사용 시 실패: DDR power·clock·training·layout</li>
+<li>ILA 내부 UART 정상, pin 무출력: pin mapping·I/O bank·constraint</li>
+<li>Simulation만 정상: CDC, timing, 초기화, 실제 peripheral handshake 확인</li>
+</ul>
+<h4 id="임시-실험과-수정-방향-6">임시 실험과 수정 방향<a class="heading-link" href="#임시-실험과-수정-방향-6" aria-label="이 절 링크">#</a></h4>
+<p>Heartbeat와 minimal firmware로 복잡도를 줄인다. DDR·DMA·interrupt를 한 단계씩 enable하고 ILA trigger를 배치해 처음 깨지는 경계를 찾는다.</p>
+<h4 id="재검증-6">재검증<a class="heading-link" href="#재검증-6" aria-label="이 절 링크">#</a></h4>
+<p>Cold boot, reprogram, power cycle, 다른 bitstream·firmware 조합, timing corner, 실제 I/O traffic을 확인한다.</p>
+<h4 id="면접에서-말하기-6">면접에서 말하기<a class="heading-link" href="#면접에서-말하기-6" aria-label="이 절 링크">#</a></h4>
+<blockquote>
+<p>Programming 성공은 configuration path만 확인한 것입니다. 이후 user power·clock·reset, PLL lock, CPU reset vector, memory initialization, peripheral 순서로 확인하고 ILA와 외부 scope를 함께 사용해 내부 상태와 pin waveform을 연결하겠습니다.</p>
+</blockquote>
+<h3 id="6-7-cable-또는-특정-clock-동작-시-emission-증가">6.7 Cable 또는 특정 Clock 동작 시 Emission 증가<a class="heading-link" href="#6-7-cable-또는-특정-clock-동작-시-emission-증가" aria-label="이 절 링크">#</a></h3>
+<h4 id="증상과-재현-조건-7">증상과 재현 조건<a class="heading-link" href="#증상과-재현-조건-7" aria-label="이 절 링크">#</a></h4>
+<p>Cable을 연결하지 않으면 낮던 300 MHz peak가 Ethernet·USB cable 연결 후 크게 증가한다. 100 MHz clock을 끄면 peak도 감소한다.</p>
+<h4 id="우선-안전-확인-7">우선 안전 확인<a class="heading-link" href="#우선-안전-확인-7" aria-label="이 절 링크">#</a></h4>
+<p>인증 실패를 무리한 차폐·접지 변경으로 임시 통과시키지 않는다. Chassis·earth 연결을 바꿀 때 감전·ESD 경로를 고려한다.</p>
+<h4 id="가능한-원인-7">가능한 원인<a class="heading-link" href="#가능한-원인-7" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>100 MHz clock의 3차 harmonic</li>
+<li>Clock/connector 사이 capacitive coupling</li>
+<li>Differential pair 불균형의 common-mode 변환</li>
+<li>Connector ground·shield termination 불량</li>
+<li>Cable이 common-mode antenna로 동작</li>
+<li>300 MHz 근처의 DC-DC ringing</li>
+<li>측정 setup·cable placement 변화</li>
+</ul>
+<h4 id="측정-순서-7">측정 순서<a class="heading-link" href="#측정-순서-7" aria-label="이 절 링크">#</a></h4>
+<ol>
+<li>Cable 위치와 analyzer 설정을 고정</li>
+<li>Clock ON/OFF·drive strength·spread spectrum A/B</li>
+<li>Cable 연결/분리, port traffic ON/OFF 비교</li>
+<li>Near-field probe로 clock source·connector·DC-DC scan</li>
+<li>Common-mode current probe가 있으면 cable current 비교</li>
+<li>Return path·ground pin·shield bond layout 확인</li>
+</ol>
+<h4 id="결과별-판단-7">결과별 판단<a class="heading-link" href="#결과별-판단-7" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>Clock 설정에 따라 peak 주파수·크기 변화: clock source 연관성 증가</li>
+<li>Cable만 연결해도 증가: common-mode path·shield·ground</li>
+<li>Traffic에서만 증가: pair imbalance·connector·termination</li>
+<li>DC-DC load에 따라 증가: switching ringing harmonic 가능</li>
+</ul>
+<h4 id="임시-실험과-수정-방향-7">임시 실험과 수정 방향<a class="heading-link" href="#임시-실험과-수정-방향-7" aria-label="이 절 링크">#</a></h4>
+<p>Ferrite clamp, clock slew 설정, connector shield의 짧은 bond, cable routing 변경은 진단 실험으로 사용한다. 최종 수정은 source termination, reference continuity, connector pinout, chassis bond, filter 위치를 함께 검토한다.</p>
+<h4 id="재검증-7">재검증<a class="heading-link" href="#재검증-7" aria-label="이 절 링크">#</a></h4>
+<p>모든 port와 cable 조합, 기능·성능, SI, ESD, thermal, pre-scan orientation을 다시 확인한다.</p>
+<h4 id="면접에서-말하기-7">면접에서 말하기<a class="heading-link" href="#면접에서-말하기-7" aria-label="이 절 링크">#</a></h4>
+<blockquote>
+<p>Cable 연결 시 emission이 커지면 cable의 common-mode current 경로를 의심하겠습니다. 문제 주파수와 clock harmonic의 연관성을 A/B test하고 near-field scan으로 source와 connector까지의 coupling path를 찾아 영구적인 return·layout 개선으로 연결하겠습니다.</p>
+</blockquote>
+<h3 id="6-8-일부-board-또는-고온에서만-실패">6.8 일부 Board 또는 고온에서만 실패<a class="heading-link" href="#6-8-일부-board-또는-고온에서만-실패" aria-label="이 절 링크">#</a></h3>
+<h4 id="증상과-재현-조건-8">증상과 재현 조건<a class="heading-link" href="#증상과-재현-조건-8" aria-label="이 절 링크">#</a></h4>
+<p>20대 중 3대가 70°C에서만 PCIe link retraining과 DDR error를 보인다. 상온에서는 장시간 정상이다.</p>
+<h4 id="우선-안전-확인-8">우선 안전 확인<a class="heading-link" href="#우선-안전-확인-8" aria-label="이 절 링크">#</a></h4>
+<p>부품의 허용 온도와 chamber 안전 절차를 확인한다. 국부 가열 시 plastic connector·battery·electrolytic capacitor를 과열하지 않는다.</p>
+<h4 id="가능한-원인-8">가능한 원인<a class="heading-link" href="#가능한-원인-8" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>Timing·voltage margin 부족</li>
+<li>Regulator derating·thermal shutdown 접근</li>
+<li>Oscillator frequency drift·jitter</li>
+<li>Capacitor ESR·capacitance 변화</li>
+<li>Solder joint·via·connector 접촉 문제</li>
+<li>특정 lot 부품 특성</li>
+<li>DDR training·PCIe equalization 설정</li>
+<li>Test fixture·airflow 편차</li>
+</ul>
+<h4 id="측정-순서-8">측정 순서<a class="heading-link" href="#측정-순서-8" aria-label="이 절 링크">#</a></h4>
+<ol>
+<li>실패 board와 정상 board의 serial·lot·BOM·rework 비교</li>
+<li>온도 ramp 중 rail, clock, error counter log</li>
+<li>국부 heating/cooling으로 민감 부품 범위 축소</li>
+<li>Voltage corner와 temperature를 교차 변경</li>
+<li>Negotiated speed·lane width·training log 비교</li>
+<li>정상 부품·module·cable swap</li>
+<li>X-ray·microscope·continuity 등 제조 분석 필요성 판단</li>
+</ol>
+<h4 id="결과별-판단-8">결과별 판단<a class="heading-link" href="#결과별-판단-8" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>온도 상승 시 rail droop·ripple 증가: regulator·capacitor·thermal</li>
+<li>Clock jitter·frequency 변화: oscillator·PLL·power noise</li>
+<li>특정 DIMM/module을 따라감: module·connector·compatibility</li>
+<li>Board를 살짝 누를 때 변화: solder·connector 가능, 무리한 flex 금지</li>
+<li>모든 board가 같은 threshold에서 실패: 설계 margin 문제 가능</li>
+</ul>
+<h4 id="임시-실험과-수정-방향-8">임시 실험과 수정 방향<a class="heading-link" href="#임시-실험과-수정-방향-8" aria-label="이 절 링크">#</a></h4>
+<p>Speed를 낮추거나 rail을 허용 범위 안에서 조절해 margin sensitivity를 본다. 특정 부품 냉각으로 좋아져도 부품 자체 불량인지 주변 열·전원 변화인지 추가 분리한다.</p>
+<h4 id="재검증-8">재검증<a class="heading-link" href="#재검증-8" aria-label="이 절 링크">#</a></h4>
+<p>여러 lot와 board에서 temperature cycle, voltage corner, 장시간 traffic, 반복 boot를 수행하고 실패율과 margin을 수치로 비교한다.</p>
+<h4 id="면접에서-말하기-8">면접에서 말하기<a class="heading-link" href="#면접에서-말하기-8" aria-label="이 절 링크">#</a></h4>
+<blockquote>
+<p>일부 board·고온에서만 실패하면 revision·lot correlation을 먼저 보고 온도 ramp 중 power·clock·training log를 함께 수집하겠습니다. 국부 heating/cooling과 정상 부품 swap으로 범위를 줄이고 설계 margin 문제와 제조 편차를 구분하겠습니다.</p>
+</blockquote>
+<hr>
+<h2 id="7-빠른-참조표와-체크리스트">7. 빠른 참조표와 체크리스트<a class="heading-link" href="#7-빠른-참조표와-체크리스트" aria-label="이 절 링크">#</a></h2>
+<h3 id="7-1-증상에서-첫-측정으로">7.1 증상에서 첫 측정으로<a class="heading-link" href="#7-1-증상에서-첫-측정으로" aria-label="이 절 링크">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>증상</th>
+<th>가능한 원인</th>
+<th>첫 측정</th>
+<th>다음 분기</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Input 과전류</td>
+<td>Short, 역삽, inrush</td>
+<td>무전원 resistance·diode mode</td>
+<td>낮으면 rail 분리, 유사하면 start-up waveform</td>
+</tr>
+<tr>
+<td>Rail 무출력</td>
+<td>Input, enable, UVLO, OCP</td>
+<td>VIN·EN·VOUT</td>
+<td>EN 없으면 sequence, switching 있으면 load</td>
+</tr>
+<tr>
+<td>Rail 저전압</td>
+<td>Current limit, dropout, feedback</td>
+<td>Input/output/load current</td>
+<td>Input도 낮으면 source, output만 낮으면 regulator/load</td>
+</tr>
+<tr>
+<td>Ripple 큼</td>
+<td>Probe artifact, capacitor, loop, inductor</td>
+<td>Cout 양단 ground spring</td>
+<td>Artifact 배제 후 input·SW·load 비교</td>
+</tr>
+<tr>
+<td>Reset 반복</td>
+<td>Droop, PG, watchdog</td>
+<td>Rail·PG·reset·UART 동시</td>
+<td>Rail 정상 여부로 HW/SW 분기</td>
+</tr>
+<tr>
+<td>UART/I²C 오류</td>
+<td>Level, pull-up, SI, config</td>
+<td>Scope waveform + decode</td>
+<td>Analog 정상 시 firmware, 비정상 시 board</td>
+</tr>
+<tr>
+<td>고온에서 실패</td>
+<td>Thermal, timing, solder, clock</td>
+<td>온도별 rail·clock·log</td>
+<td>국부 온도와 lot 비교</td>
+</tr>
+<tr>
+<td>Cable 연결 시 EMI</td>
+<td>Common-mode, shield, return</td>
+<td>Cable A/B + spectrum</td>
+<td>Clock·traffic·connector 경로 분리</td>
+</tr>
+</tbody></table></div>
+<h3 id="7-2-부품-역할-비교">7.2 부품 역할 비교<a class="heading-link" href="#7-2-부품-역할-비교" aria-label="이 절 링크">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>항목</th>
+<th>LDO</th>
+<th>Buck</th>
+<th>Ferrite bead</th>
+<th>Common-mode choke</th>
+<th>TVS</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>주 목적</td>
+<td>선형 전압 조정</td>
+<td>고효율 전압 변환</td>
+<td>HF differential noise 감쇠</td>
+<td>Common-mode current 감쇠</td>
+<td>ESD·surge clamp</td>
+</tr>
+<tr>
+<td>회로 위치</td>
+<td>Source와 load 사이</td>
+<td>입력과 load 사이</td>
+<td>Rail·signal 직렬</td>
+<td>Pair·cable 직렬</td>
+<td>보호할 line과 ground/chassis 사이</td>
+</tr>
+<tr>
+<td>핵심 정격</td>
+<td>Dropout, current, thermal, PSRR</td>
+<td>VIN, IOUT, efficiency, inductor</td>
+<td>Current, DCR, impedance curve</td>
+<td>CM impedance, current, leakage L</td>
+<td>VRWM, clamp voltage, pulse, C</td>
+</tr>
+<tr>
+<td>PCB 핵심</td>
+<td>Cin/Cout loop·방열</td>
+<td>Hot loop·SW·FB</td>
+<td>양쪽 capacitor·ground path</td>
+<td>Connector 근처·pair 대칭</td>
+<td>Connector 바로 근처·짧은 return</td>
+</tr>
+<tr>
+<td>흔한 오용</td>
+<td>전압 차가 큰 고전류</td>
+<td>Layout 무시</td>
+<td>모든 noise에 적용</td>
+<td>Differential ripple filter로 오해</td>
+<td>일반 ripple filter로 오해</td>
+</tr>
+</tbody></table></div>
+<h3 id="7-3-최초-전원-인가-전">7.3 최초 전원 인가 전<a class="heading-link" href="#7-3-최초-전원-인가-전" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li><input disabled="" type="checkbox"> Schematic·BOM·board revision 일치</li>
+<li><input disabled="" type="checkbox"> IC·diode·electrolytic capacitor 방향</li>
+<li><input disabled="" type="checkbox"> Solder bridge·미실장·connector 손상</li>
+<li><input disabled="" type="checkbox"> Input polarity·fuse·보호 소자</li>
+<li><input disabled="" type="checkbox"> 주요 rail-to-ground resistance</li>
+<li><input disabled="" type="checkbox"> 정상 board resistance·diode-mode 비교</li>
+<li><input disabled="" type="checkbox"> Bench supply voltage·current limit 설정</li>
+<li><input disabled="" type="checkbox"> 최소 load·cable 구성</li>
+<li><input disabled="" type="checkbox"> Scope probe와 multimeter 준비</li>
+</ul>
+<h3 id="7-4-최초-전원-인가">7.4 최초 전원 인가<a class="heading-link" href="#7-4-최초-전원-인가" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li><input disabled="" type="checkbox"> 낮은 current limit에서 input current 관찰</li>
+<li><input disabled="" type="checkbox"> 비정상 발열·냄새·소리 확인</li>
+<li><input disabled="" type="checkbox"> 각 rail voltage와 sequence</li>
+<li><input disabled="" type="checkbox"> Enable·Power Good</li>
+<li><input disabled="" type="checkbox"> Clock·reset·strap</li>
+<li><input disabled="" type="checkbox"> UART·JTAG 관찰점</li>
+<li><input disabled="" type="checkbox"> Boot 단계별 current 변화</li>
+<li><input disabled="" type="checkbox"> 정상 확인 후 current limit 단계적 증가</li>
+</ul>
+<h3 id="7-5-boot-실패">7.5 Boot 실패<a class="heading-link" href="#7-5-boot-실패" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">Power
+→ Clock
+→ Reset
+→ Strap·Boot mode
+→ JTAG·UART
+→ Boot ROM·Flash
+→ DDR init·training
+→ Interface·driver
+</code></pre>
+<ul>
+<li><input disabled="" type="checkbox"> Input과 주요 rail이 boot 동안 유지되는가?</li>
+<li><input disabled="" type="checkbox"> Clock이 reset 해제 전에 안정되는가?</li>
+<li><input disabled="" type="checkbox"> Reset pulse·threshold·deassertion이 맞는가?</li>
+<li><input disabled="" type="checkbox"> Strap이 sampling 시점에 올바른가?</li>
+<li><input disabled="" type="checkbox"> Boot log가 마지막으로 통과한 단계는?</li>
+<li><input disabled="" type="checkbox"> Register readback이 가능한가?</li>
+<li><input disabled="" type="checkbox"> Minimal image·on-chip memory test는 되는가?</li>
+</ul>
+<h3 id="7-6-간헐-불량">7.6 간헐 불량<a class="heading-link" href="#7-6-간헐-불량" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li><input disabled="" type="checkbox"> 재현 횟수와 실패율 정의</li>
+<li><input disabled="" type="checkbox"> Board·lot·revision·firmware correlation</li>
+<li><input disabled="" type="checkbox"> 온도·전압·부하·시간을 한 변수씩 변경</li>
+<li><input disabled="" type="checkbox"> Error counter와 waveform timestamp 동기화</li>
+<li><input disabled="" type="checkbox"> Golden board와 같은 setup 비교</li>
+<li><input disabled="" type="checkbox"> Connector·cable·fixture 영향 분리</li>
+<li><input disabled="" type="checkbox"> 수정 후 충분한 반복과 corner regression</li>
+</ul>
+<h3 id="7-7-debug-기록-템플릿">7.7 Debug 기록 템플릿<a class="heading-link" href="#7-7-debug-기록-템플릿" aria-label="이 절 링크">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>시간</th>
+<th>Board/FW</th>
+<th>조건</th>
+<th>증상·측정</th>
+<th>가설</th>
+<th>변경한 한 변수</th>
+<th>결과</th>
+<th>다음 행동</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>10:00</td>
+<td>A03/FW1.2</td>
+<td>Cold boot, 25°C</td>
+<td>0.9 V 80 mV droop</td>
+<td>Peak load</td>
+<td>Supply limit만 2→3 A</td>
+<td>재현 안 됨</td>
+<td>Board input·core current 동시 측정</td>
+</tr>
+</tbody></table></div>
+<hr>
+<h2 id="8-면접-답변으로-압축하기">8. 면접 답변으로 압축하기<a class="heading-link" href="#8-면접-답변으로-압축하기" aria-label="이 절 링크">#</a></h2>
+<h3 id="8-1-ldo와-dc-dc-선택-기준">8.1 LDO와 DC-DC 선택 기준<a class="heading-link" href="#8-1-ldo와-dc-dc-선택-기준" aria-label="이 절 링크">#</a></h3>
+<blockquote>
+<p>LDO는 회로가 단순하고 noise가 낮지만 <code>(Vin−Vout)×Iout</code>만큼 열 손실이 생깁니다. 그래서 전압 차와 전류가 작거나 PLL·analog처럼 noise에 민감한 rail에 적합합니다. DC-DC는 효율이 높아 core·대전류 rail에 유리하지만 ripple, inductor, hot loop, EMI를 함께 봐야 합니다. 직접 양산 전원을 설계했다는 뜻은 아니고 datasheet와 보드 디버깅 관점에서 선택 기준을 학습했습니다.</p>
+</blockquote>
+<h3 id="8-2-decoupling-capacitor를-ic-가까이-두는-이유">8.2 Decoupling capacitor를 IC 가까이 두는 이유<a class="heading-link" href="#8-2-decoupling-capacitor를-ic-가까이-두는-이유" aria-label="이 절 링크">#</a></h3>
+<blockquote>
+<p>IC가 switching할 때 필요한 순간 전류를 local capacitor가 공급합니다. Capacitor가 멀면 trace와 via의 inductance 때문에 값이 커도 고주파 current를 제때 공급하지 못합니다. 그래서 power pin–capacitor–ground via loop를 작게 하고 bulk capacitor와 역할을 나눕니다. FPGA board에서 전원 안정성의 중요성을 경험했고 PCB 배치 기준은 추가로 학습했습니다.</p>
+</blockquote>
+<h3 id="8-3-return-path가-중요한-이유">8.3 Return path가 중요한 이유<a class="heading-link" href="#8-3-return-path가-중요한-이유" aria-label="이 절 링크">#</a></h3>
+<blockquote>
+<p>신호에는 나가는 전류와 돌아오는 전류가 항상 있습니다. Edge가 빠른 신호의 return current는 trace 바로 아래 reference plane을 따르는데 plane split이나 layer 전환에서 경로가 끊기면 loop area가 커져 reflection·crosstalk·EMI가 악화될 수 있습니다. 따라서 signal trace만 아니라 reference plane과 stitching path까지 함께 보겠습니다.</p>
+</blockquote>
+<h3 id="8-4-emc-문제-접근법">8.4 EMC 문제 접근법<a class="heading-link" href="#8-4-emc-문제-접근법" aria-label="이 절 링크">#</a></h3>
+<blockquote>
+<p>EMC 문제는 source, coupling path, victim으로 나눕니다. Spectrum에서 문제 주파수를 확인하고 clock·DC-DC harmonic과 비교한 뒤 near-field scan, 기능 ON/OFF, cable 연결 전후 A/B test로 원인을 줄이겠습니다. Source edge와 loop를 먼저 줄이고 return·shield path를 정리한 뒤 filter를 검토하겠습니다. EMC 인증 수행 경험이 아니라 실무 접근 절차를 학습한 내용입니다.</p>
+</blockquote>
+<h3 id="8-5-rail-ripple-측정법">8.5 Rail ripple 측정법<a class="heading-link" href="#8-5-rail-ripple-측정법" aria-label="이 절 링크">#</a></h3>
+<blockquote>
+<p>Ripple은 output capacitor 양단에서 짧은 ground spring으로 측정하겠습니다. 긴 ground lead는 loop inductance와 pickup 때문에 가짜 ringing을 만들 수 있습니다. 먼저 DC coupling으로 rail과 droop를 보고, 작은 ripple은 AC coupling으로 확대하며 full bandwidth와 20 MHz limit 조건을 모두 기록하겠습니다.</p>
+</blockquote>
+<h3 id="8-6-새-board-bring-up-순서">8.6 새 Board bring-up 순서<a class="heading-link" href="#8-6-새-board-bring-up-순서" aria-label="이 절 링크">#</a></h3>
+<blockquote>
+<p>육안 검사와 무전원 short 확인 후 current limit을 건 supply로 처음 인가하겠습니다. 그다음 power rail과 sequence, clock, reset, strap, JTAG·UART, boot ROM, DDR, interface 순서로 올라가겠습니다. 상위 software를 보기 전에 하위 기반을 확인하고 정상 board와 같은 측정 조건으로 비교하겠습니다. 실제 경험은 FPGA·임베디드 board 검증 중심입니다.</p>
+</blockquote>
+<h3 id="8-7-과전류-board-디버깅">8.7 과전류 Board 디버깅<a class="heading-link" href="#8-7-과전류-board-디버깅" aria-label="이 절 링크">#</a></h3>
+<blockquote>
+<p>Current limit에 걸리면 limit을 올려 강제로 켜지 않고 바로 차단합니다. 무전원 resistance·diode-mode를 정상 board와 비교하고 전원 트리의 inductor·0 Ω 같은 분리 지점으로 범위를 줄이겠습니다. Voltage injection이 필요하면 rail 정격과 역전류 경로를 확인하고 낮은 전압·엄격한 current limit에서 열 위치를 찾겠습니다.</p>
+</blockquote>
+<h3 id="8-8-간헐-불량-디버깅">8.8 간헐 불량 디버깅<a class="heading-link" href="#8-8-간헐-불량-디버깅" aria-label="이 절 링크">#</a></h3>
+<blockquote>
+<p>재현 조건과 실패율을 먼저 수치화하고 board·lot·firmware를 고정합니다. 온도, 전압, 부하, 시간을 한 변수씩 바꾸며 waveform·log·error counter를 수집하고 golden board와 비교하겠습니다. 수정 후에는 원래 조건뿐 아니라 corner와 다른 sample에서 충분히 반복해 margin이 개선됐는지 확인하겠습니다.</p>
+</blockquote>
+<h3 id="8-9-모르는-회로-질문을-받았을-때">8.9 모르는 회로 질문을 받았을 때<a class="heading-link" href="#8-9-모르는-회로-질문을-받았을-때" aria-label="이 절 링크">#</a></h3>
+<blockquote>
+<p>해당 회로를 직접 설계한 경험은 없습니다. 다만 datasheet에서 operating condition과 reference circuit, layout guide를 확인하고 power–clock–reset부터 측정해 정상 기준과 비교하는 방식으로 접근하겠습니다. 알고 있는 원리와 직접 경험의 범위를 구분해 말씀드리겠습니다.</p>
+</blockquote>
+<hr>
+<h2 id="9-기존-09-문서와의-통합-대응표">9. 기존 09 문서와의 통합 대응표<a class="heading-link" href="#9-기존-09-문서와의-통합-대응표" aria-label="이 절 링크">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>새 <code>09-1</code> 장</th>
+<th>기존 <code>09</code> 통합 위치</th>
+<th>나중에 합칠 때</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1. 보드 전원 시스템</td>
+<td>2. Bring-up / 3. 기본 회로·PCB</td>
+<td>기존 LDO·DC-DC 요약은 암기 카드로 남기고 상세 내용을 본문·부록으로 이동</td>
+</tr>
+<tr>
+<td>2. PCB와 실제 전류 경로</td>
+<td>3. 기본 회로·PCB</td>
+<td>Ground·SI 설명 뒤에 return·stack-up·decoupling 상세 추가</td>
+</tr>
+<tr>
+<td>3. EMC·EMI</td>
+<td>기본 PCB 장 다음</td>
+<td>독립 장으로 신설</td>
+</tr>
+<tr>
+<td>4. 계측기와 측정</td>
+<td>9. 계측기</td>
+<td>기존 장비 비교 뒤에 probing·안전·기록법 추가</td>
+</tr>
+<tr>
+<td>5. 체계적 디버깅</td>
+<td>11. 문제 분석 공통 틀</td>
+<td>기존 8단계 뒤에 문서·측정·half-split 절차 추가</td>
+</tr>
+<tr>
+<td>6. 실전 사례</td>
+<td>11. 문제 분석 뒤</td>
+<td>사례 부록으로 배치</td>
+</tr>
+<tr>
+<td>7. 빠른 참조</td>
+<td>2·3·9·11장</td>
+<td>중복 표를 각 장 끝에 분산하거나 부록 유지</td>
+</tr>
+<tr>
+<td>8. 면접 답변</td>
+<td>13. 빠른 예상 질문</td>
+<td>질문별 30~60초 답변으로 연결</td>
+</tr>
+<tr>
+<td>10. 암기 카드</td>
+<td>14. 최종 암기 카드</td>
+<td>중복 제거 후 전원·PCB·EMC·측정 흐름 추가</td>
+</tr>
+</tbody></table></div>
+<p>통합 전에는 <code>09</code>가 면접 회독용, <code>09-1</code>이 실무 학습용이라는 역할을 유지한다.</p>
+<hr>
+<h2 id="10-최종-암기-카드">10. 최종 암기 카드<a class="heading-link" href="#10-최종-암기-카드" aria-label="이 절 링크">#</a></h2>
+<pre><code class="language-text">Power
+Input → Enable → Switching/LDO pass → Output → Load → Temperature
+
+PCB
+Source → 나가는 current → Load → Return path → Loop area
+
+EMC
+Frequency → Source → Coupling path → Victim → A/B 실험 → 영구 수정
+
+Measure
+올바른 point → 올바른 probe → 올바른 bandwidth → 조건 기록 → 정상 비교
+
+Debug
+재현 → 기준 → 한 변수 → Evidence → Root cause → Corner regression
+</code></pre>
+<h3 id="전원-한-줄">전원 한 줄<a class="heading-link" href="#전원-한-줄" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>LDO: 조용하고 단순하지만 <code>전압 차 × 전류 = 열</code></li>
+<li>Buck: 효율적이지만 <code>Hot loop·SW node·FB·Inductor·Cout</code>가 핵심</li>
+<li>Boot droop: <code>Rail·PG·Reset·Log</code>를 같은 시간축으로 본다.</li>
+</ul>
+<h3 id="pcb-한-줄">PCB 한 줄<a class="heading-link" href="#pcb-한-줄" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Ground는 기호가 아니라 return current 경로다.</li>
+<li>Decoupling은 값보다 먼저 loop를 본다.</li>
+<li>High-speed trace는 plane split을 가로지르지 않는다.</li>
+<li>Layer를 바꾸면 return path도 같이 바꾼다.</li>
+</ul>
+<h3 id="emc-한-줄">EMC 한 줄<a class="heading-link" href="#emc-한-줄" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Source–Path–Victim으로 나눈다.</li>
+<li>Clock frequency보다 edge rate가 더 높은 주파수 성분을 만든다.</li>
+<li>Cable common-mode current를 의심한다.</li>
+<li>Filter는 목적과 배치가 맞아야 한다.</li>
+</ul>
+<h3 id="측정-한-줄">측정 한 줄<a class="heading-link" href="#측정-한-줄" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>DMM은 정적 값, scope는 waveform, logic analyzer는 digital sequence다.</li>
+<li>긴 ground lead는 가짜 ringing을 만든다.</li>
+<li>Scope ground clip은 보통 earth다.</li>
+<li>조건을 기록하지 않은 waveform은 비교 자료가 되기 어렵다.</li>
+</ul>
+<h3 id="디버깅-한-줄">디버깅 한 줄<a class="heading-link" href="#디버깅-한-줄" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>증상을 수치와 조건으로 정의한다.</li>
+<li>정상 board와 같은 setup으로 비교한다.</li>
+<li>한 번에 한 변수만 바꾼다.</li>
+<li>수정 후 반복·corner·다른 sample까지 본다.</li>
+</ul>
+</article></div>
+  </main>
+  <button class="back-to-top" type="button" data-back-to-top aria-label="맨 위로">↑</button>
+  <script src="assets/app.js" defer></script>
+</body>
+</html>
