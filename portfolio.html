@@ -21,7 +21,7 @@
       <h1>포트폴리오 9개</h1>
       <p class="lede">9개 프로젝트를 같은 비중으로 준비하고 실제 답변 기록을 함께 봅니다.</p>
     </section>
-    <div class="article-layout"><aside class="page-toc" aria-label="페이지 목차"><strong>이 페이지</strong><a href="#1-준비-원칙">1. 준비 원칙</a><a href="#2-준비-범위">2. 준비 범위</a><a href="#3-제출-자료에서-반드시-정정-확인할-항목">3. 제출 자료에서 반드시 정정·확인할 항목</a><a href="#4-핵심-프로젝트-질문-지도">4. 핵심 프로젝트 질문 지도</a><a href="#5-나머지-포트폴리오-질문-지도">5. 나머지 포트폴리오 질문 지도</a><a href="#6-이력서에만-있는-경험-질문">6. 이력서에만 있는 경험 질문</a><a href="#10-오늘-확인할-사실">10. 오늘 확인할 사실</a><a href="#프로젝트-1-fpga-video-filtering">프로젝트 1. FPGA Video Filtering</a></aside><article class="prose"><blockquote>
+    <div class="article-layout"><aside class="page-toc" aria-label="페이지 목차"><strong>이 페이지</strong><a href="#1-준비-원칙">1. 준비 원칙</a><a href="#2-준비-범위">2. 준비 범위</a><a href="#3-제출-자료에서-반드시-정정-확인할-항목">3. 제출 자료에서 반드시 정정·확인할 항목</a><a href="#10-오늘-확인할-사실">10. 오늘 확인할 사실</a><a href="#6-a-포트폴리오-9개-모범답안-키워드">6-A. 포트폴리오 9개 모범답안 키워드</a></aside><article class="prose"><blockquote>
 <p><strong>준비 원칙</strong><br>포트폴리오 9개를 같은 비중으로 준비한다. 각 프로젝트는 목표, 내 역할, 구조, 선택 이유, 검증, 문제 해결, 한계 순서로 답한다.</p>
 </blockquote>
 <hr>
@@ -134,123 +134,6 @@
 <li>전문 PCB 양산 설계 경험으로 과장하지 않는다.</li>
 <li>Cadence 교육에서 직접 수행한 schematic, simulation, layout, DRC 범위를 구분한다.</li>
 </ul>
-<h2 id="4-핵심-프로젝트-질문-지도">4. 핵심 프로젝트 질문 지도<a class="heading-link" href="#4-핵심-프로젝트-질문-지도" aria-label="이 절 링크">#</a></h2>
-<h2 id="5-나머지-포트폴리오-질문-지도">5. 나머지 포트폴리오 질문 지도<a class="heading-link" href="#5-나머지-포트폴리오-질문-지도" aria-label="이 절 링크">#</a></h2>
-<h3 id="프로젝트-4-apb-aes-128-ip">프로젝트 4. APB AES-128 IP<a class="heading-link" href="#프로젝트-4-apb-aes-128-ip" aria-label="이 절 링크">#</a></h3>
-<ul>
-<li>AES-128의 block/key 크기와 round 수는 무엇인가.</li>
-<li>SubBytes, ShiftRows, MixColumns, AddRoundKey의 역할은 무엇인가.</li>
-<li>key expansion은 어떻게 구현했는가.</li>
-<li>iterative 구조인지 fully unrolled 구조인지, latency와 resource trade-off는 무엇인가.</li>
-<li>32-bit APB write 네 번을 128-bit block으로 어떻게 packing했는가.</li>
-<li>start/done/status/interrupt register map을 설명해 보라.</li>
-<li>endian mismatch가 왜 발생했고 byte order를 어떻게 고쳤는가.</li>
-<li>Python reference와 RTL output을 어떤 format으로 비교했는가.</li>
-</ul>
-<h3 id="프로젝트-5-79-tap-fir-filter">프로젝트 5. 79-tap FIR Filter<a class="heading-link" href="#프로젝트-5-79-tap-fir-filter" aria-label="이 절 링크">#</a></h3>
-<ul>
-<li>FIR의 기본 식과 tap의 의미는 무엇인가.</li>
-<li>계수 대칭이면 왜 multiplier 수를 줄일 수 있는가.</li>
-<li>79-tap인데 coefficient가 40개인 이유는 무엇인가.</li>
-<li>4-parallel 구조의 throughput과 필요한 cycle 수는 얼마인가.</li>
-<li>accumulator bit width와 overflow/rounding/saturation은 어떻게 처리했는가.</li>
-<li>coefficient update 중 filtering과의 충돌은 어떻게 처리했는가.</li>
-<li>실제 synthesis resource와 timing 결과는 무엇인가.</li>
-<li>folding이 resource, latency, maximum frequency에 미친 영향은 무엇인가.</li>
-</ul>
-<h3 id="프로젝트-6-uvm-검증-환경">프로젝트 6. UVM 검증 환경<a class="heading-link" href="#프로젝트-6-uvm-검증-환경" aria-label="이 절 링크">#</a></h3>
-<ul>
-<li>sequence item, sequence, sequencer, driver의 관계는 무엇인가.</li>
-<li>monitor와 scoreboard의 차이는 무엇인가.</li>
-<li>analysis port는 왜 사용하는가.</li>
-<li>RAM/FIFO reference model은 어떻게 갱신했는가.</li>
-<li>assertion과 scoreboard가 잡는 bug는 어떻게 다른가.</li>
-<li>code coverage와 functional coverage 차이는 무엇인가.</li>
-<li>coverage 100%의 정확한 범위는 무엇인가.</li>
-<li>UART jitter를 testbench에서 어떻게 만들었는가.</li>
-<li>SPI CPOL/CPHA 네 mode를 어떻게 검증했는가.</li>
-<li>I2C open-drain과 ACK/NACK를 어떻게 모델링했는가.</li>
-<li>UVM factory/config_db/phase/objection을 사용했는가.</li>
-<li>가장 실제로 발견한 bug 하나를 설명해 보라.</li>
-</ul>
-<h3 id="프로젝트-7-stm32-mini-elevator">프로젝트 7. STM32 Mini Elevator<a class="heading-link" href="#프로젝트-7-stm32-mini-elevator" aria-label="이 절 링크">#</a></h3>
-<ul>
-<li>엘리베이터 상태와 상태 전이 조건은 무엇인가.</li>
-<li>여러 층 요청의 우선순위를 어떻게 정했는가.</li>
-<li>버튼 bouncing은 처리했는가.</li>
-<li>step motor 구동 순서와 timer 사용 방법은 무엇인가.</li>
-<li>모터를 MCU GPIO로 직접 구동했는가, driver를 사용했는가.</li>
-<li>팀장으로서 본인이 작성한 코드와 팀원이 작성한 코드를 구분하라.</li>
-<li>통합 중 발생한 실제 문제와 해결 과정을 설명하라.</li>
-<li>실제 배선과 납땜을 어디에서 수행했는가.</li>
-</ul>
-<h3 id="프로젝트-8-sic-xe-assembler-simulator">프로젝트 8. SIC/XE Assembler &amp; Simulator<a class="heading-link" href="#프로젝트-8-sic-xe-assembler-simulator" aria-label="이 절 링크">#</a></h3>
-<ul>
-<li>two-pass assembler가 필요한 이유는 무엇인가.</li>
-<li>Pass 1과 Pass 2의 산출물은 무엇인가.</li>
-<li>symbol과 literal의 차이는 무엇인가.</li>
-<li>H/T/D/M record의 역할은 무엇인가.</li>
-<li>relocation과 external symbol resolution은 어떻게 하는가.</li>
-<li>fetch-decode-execute를 simulator에서 어떻게 구성했는가.</li>
-<li>Java class를 왜 그렇게 분리했는가.</li>
-<li>이 경험이 RISC-V bootloader/SoC 설계에 어떻게 연결됐는가.</li>
-</ul>
-<h3 id="프로젝트-9-arm-assembly-최적화">프로젝트 9. ARM Assembly 최적화<a class="heading-link" href="#프로젝트-9-arm-assembly-최적화" aria-label="이 절 링크">#</a></h3>
-<ul>
-<li>RGBA memory layout을 어떻게 변경했는가.</li>
-<li>LDMIA/STMIA가 일반 LDR/STR 반복보다 유리한 이유는 무엇인가.</li>
-<li>MVN은 어떤 연산인가.</li>
-<li>register packing을 어떻게 적용했는가.</li>
-<li>APCS에서 5번째 argument는 어디로 전달되는가.</li>
-<li>memory 영역 overlap은 왜 data corruption을 만들었는가.</li>
-<li>C reference와 결과 동일성을 어떻게 확인했는가.</li>
-<li>성능 수치가 simulator 기준인지 실제 보드 기준인지 명확히 설명하라.</li>
-</ul>
-<h2 id="6-이력서에만-있는-경험-질문">6. 이력서에만 있는 경험 질문<a class="heading-link" href="#6-이력서에만-있는-경험-질문" aria-label="이 절 링크">#</a></h2>
-<h3 id="cnn-accelerator-aix-2025">CNN Accelerator / AIX 2025<a class="heading-link" href="#cnn-accelerator-aix-2025" aria-label="이 절 링크">#</a></h3>
-<ul>
-<li>구현한 CNN layer와 dataflow는 무엇인가.</li>
-<li>quantization bit width와 정확도 손실은 어땠는가.</li>
-<li>FPGA resource 제약에서 무엇을 최적화했는가.</li>
-<li>장려상에서 본인의 기여는 무엇인가.</li>
-<li>throughput/latency/resource 결과를 수치로 설명할 수 있는가.</li>
-</ul>
-<h3 id="pcb-circuit-design-pspice-교육">PCB Circuit Design &amp; PSpice 교육<a class="heading-link" href="#pcb-circuit-design-pspice-교육" aria-label="이 절 링크">#</a></h3>
-<ul>
-<li>어떤 회로의 schematic과 PCB layout을 만들었는가.</li>
-<li>ERC와 DRC 차이는 무엇인가.</li>
-<li>schematic symbol과 footprint 관계는 무엇인가.</li>
-<li>decoupling capacitor를 IC 가까이에 배치하는 이유는 무엇인가.</li>
-<li>ground plane, trace width, return path를 어떻게 이해하고 있는가.</li>
-<li>실제 보드 제작·납땜·전원 인가까지 했는가.</li>
-</ul>
-<h3 id="design-compiler-합성-교육">Design Compiler 합성 교육<a class="heading-link" href="#design-compiler-합성-교육" aria-label="이 절 링크">#</a></h3>
-<ul>
-<li>synthesis가 하는 일은 무엇인가.</li>
-<li>setup/hold time은 무엇인가.</li>
-<li>clock constraint를 왜 주는가.</li>
-<li>area, timing, power 사이의 trade-off는 무엇인가.</li>
-<li>RTL simulation과 gate-level netlist의 차이는 무엇인가.</li>
-</ul>
-<h3 id="full-custom-ic-design">Full-Custom IC Design<a class="heading-link" href="#full-custom-ic-design" aria-label="이 절 링크">#</a></h3>
-<ul>
-<li>DRC와 LVS 차이는 무엇인가.</li>
-<li>schematic simulation과 post-layout simulation 차이는 무엇인가.</li>
-<li>layout에서 parasitic이 회로에 미치는 영향은 무엇인가.</li>
-</ul>
-<h3 id="xv6-운영체제">xv6 운영체제<a class="heading-link" href="#xv6-운영체제" aria-label="이 절 링크">#</a></h3>
-<ul>
-<li>수행한 과제를 구체적으로 설명하라.</li>
-<li>process, virtual memory, synchronization 중 직접 수정한 부분은 무엇인가.</li>
-<li>hardware interrupt와 OS trap 흐름을 어떻게 이해했는가.</li>
-</ul>
-<h3 id="agv-경로-계획">AGV 경로 계획<a class="heading-link" href="#agv-경로-계획" aria-label="이 절 링크">#</a></h3>
-<ul>
-<li>A*, D* Lite, WHCA*, CBS의 차이를 설명하라.</li>
-<li>deadlock을 WFG/SCC로 어떻게 찾았는가.</li>
-<li>본인의 기여와 형남과학상 수상 근거는 무엇인가.</li>
-<li>FPGA 직무와 직접 관련 없는 이 경험에서 얻은 문제 해결 방식은 무엇인가.</li>
-</ul>
 <h2 id="10-오늘-확인할-사실">10. 오늘 확인할 사실<a class="heading-link" href="#10-오늘-확인할-사실" aria-label="이 절 링크">#</a></h2>
 <ul>
 <li>실제 납땜 대상과 작업 내용</li>
@@ -262,336 +145,636 @@
 <li>CNN Accelerator의 본인 역할과 수치 결과</li>
 </ul>
 <hr>
-<h2 id="프로젝트-1-fpga-video-filtering">프로젝트 1. FPGA Video Filtering<a class="heading-link" href="#프로젝트-1-fpga-video-filtering" aria-label="이 절 링크">#</a></h2>
-<h3 id="질문-1-전체-데이터-흐름과-본인이-직접-구현한-부분">질문 1. 전체 데이터 흐름과 본인이 직접 구현한 부분<a class="heading-link" href="#질문-1-전체-데이터-흐름과-본인이-직접-구현한-부분" aria-label="이 절 링크">#</a></h3>
-<h4 id="지원자-원답변">지원자 원답변<a class="heading-link" href="#지원자-원답변" aria-label="이 절 링크">#</a></h4>
+<h2 id="6-a-포트폴리오-9개-모범답안-키워드">6-A. 포트폴리오 9개 모범답안 키워드<a class="heading-link" href="#6-a-포트폴리오-9개-모범답안-키워드" aria-label="이 절 링크">#</a></h2>
 <blockquote>
-<p>메모리에서 데이터를 가져와 line buffer를 통해 MAC 연산기에 넣어주는 3x3 window를 만들어 전달하는 모듈 설계와, OutBuf 쪽 동기화를 맞추는 작업을 팀원과 함께 했습니다.</p>
+<p>사용법: 30초 답변만 문장 흐름으로 익히고, 세부 질문은 아래 키워드만 보고 자기 말로 설명한다. 실제 구현하지 않은 기능은 “현재 한계와 개선 방향”으로 구분한다.</p>
 </blockquote>
-<h4 id="잘-답한-부분">잘 답한 부분<a class="heading-link" href="#잘-답한-부분" aria-label="이 절 링크">#</a></h4>
-<ul>
-<li>본인의 핵심 RTL 담당 영역인 <code>Window3x3</code>를 바로 언급했다.</li>
-<li>메모리에서 pixel을 읽어 3x3 window를 만들고 convolution 연산기로 전달하는 역할을 설명했다.</li>
-<li>OutBuf 동기화 작업은 팀원과 함께 했다고 공동 구현 범위를 구분했다.</li>
-</ul>
-<h4 id="보완할-부분">보완할 부분<a class="heading-link" href="#보완할-부분" aria-label="이 절 링크">#</a></h4>
-<ul>
-<li>전체 경로인 <code>OV5640 -&gt; input BRAM -&gt; Window3x3 -&gt; convolution -&gt; RGB565 변환 -&gt; OutBuf -&gt; LCD</code>를 먼저 제시하면 이해하기 쉽다.</li>
-<li><code>메모리</code>를 input double-buffer BRAM이라고 구체화한다.</li>
-<li>line buffer와 shift register를 이용해 주변 pixel을 재사용했다는 구현 방식을 덧붙인다.</li>
-<li><code>MAC 연산기</code>보다 <code>3x3 convolution 연산기</code>가 이 프로젝트에 정확한 표현이다.</li>
-<li>OutBuf 동기화가 processing 결과의 write timing과 LCD의 read timing을 맞추는 작업이었다고 설명한다.</li>
-<li>제출 포트폴리오에 기재된 PS 측 카메라 초기화·필터 제어 C 코드와 top-level 통합 검증 역할도 함께 언급한다.</li>
-</ul>
-<h4 id="말하기-키워드">말하기 키워드<a class="heading-link" href="#말하기-키워드" aria-label="이 절 링크">#</a></h4>
-<ul>
-<li>전체 흐름<ul>
-<li>OV5640 camera</li>
-<li>Input double-buffer BRAM</li>
-<li>Window3x3</li>
-<li>3×3 convolution</li>
-<li>RGB888 → RGB565</li>
-<li>OutBuf</li>
-<li>LCD controller</li>
-</ul>
-</li>
-<li>본인 주 담당<ul>
-<li>Window3x3 RTL 설계·검증</li>
-<li>Line buffer + shift register</li>
-<li>BRAM pixel → 매 처리 구간 3×3 window 생성</li>
-</ul>
-</li>
-<li>공동 작업<ul>
-<li>OutBuf write timing</li>
-<li>LCD read timing</li>
-<li>충돌·화면 깨짐 감소</li>
-</ul>
-</li>
-<li>추가 담당<ul>
-<li>PS camera 초기화 C code</li>
-<li>Filter mode 제어</li>
-<li>Top-level 통합 검증</li>
-</ul>
-</li>
-</ul>
-<h4 id="사실관계-주의">사실관계 주의<a class="heading-link" href="#사실관계-주의" aria-label="이 절 링크">#</a></h4>
-<ul>
-<li>input 쪽은 2-bank double buffering이다.</li>
-<li>output 쪽은 처리 결과 write와 LCD read의 timing 제어가 핵심이다.</li>
-<li>Window3x3은 본인의 주요 담당이고, OutBuf/LCD 제어는 공동 작업으로 표현한다.</li>
-</ul>
-<h3 id="질문-2-line-buffer가-필요한-이유와-pixel-재사용-방법">질문 2. Line buffer가 필요한 이유와 pixel 재사용 방법<a class="heading-link" href="#질문-2-line-buffer가-필요한-이유와-pixel-재사용-방법" aria-label="이 절 링크">#</a></h3>
-<h4 id="지원자-원답변-2">지원자 원답변<a class="heading-link" href="#지원자-원답변-2" aria-label="이 절 링크">#</a></h4>
+<h3 id="프로젝트-1-fpga-video-filtering-가속기">프로젝트 1. FPGA Video Filtering 가속기<a class="heading-link" href="#프로젝트-1-fpga-video-filtering-가속기" aria-label="이 절 링크">#</a></h3>
+<h4 id="30초-모범답안">30초 모범답안<a class="heading-link" href="#30초-모범답안" aria-label="이 절 링크">#</a></h4>
 <blockquote>
-<p>초기에는 register 수를 아끼기 위해 9개의 register만 사용하고, sliding-window 방식으로 BRAM address를 이동하며 주변 pixel을 가져왔습니다. Single-port RAM이어서 한 window에 최대 9 cycle이 필요했고, 데이터를 재사용해도 최소 3 cycle이 필요해 성능이 충분히 나오지 않았습니다. 그래서 area와 power 증가를 일부 감수하고 두 줄의 image-width line buffer와 추가 4개의 pixel register를 도입했습니다. 이후에는 데이터를 계속 shift하면서 처리 구간에서 매 cycle 3x3 window가 준비되도록 해 성능을 높였습니다.</p>
+<p>Ultra96-V2에서 OV5640 카메라 영상을 받아 3×3 convolution을 수행하고 TFT-LCD에 출력한 프로젝트입니다. 저는 line buffer 기반 Window3x3 생성기와 output buffer·LCD 동기화, PS 제어 코드 및 통합 검증을 담당했습니다. 초기에는 BRAM을 주소로 반복 접근하는 sliding-window 구조라 pixel당 여러 cycle이 필요했고 화면 tearing이 발생했습니다. 이를 2-line buffer와 shift register, frame double buffering으로 개선해 매 cycle window를 공급하고, Python golden model·testbench·camera model·실제 FPGA board 순으로 검증했습니다.</p>
 </blockquote>
-<h4 id="잘-답한-부분-2">잘 답한 부분<a class="heading-link" href="#잘-답한-부분-2" aria-label="이 절 링크">#</a></h4>
-<ul>
-<li>기존 address-based sliding-window 구조와 개선된 line-buffer 기반 streaming 구조를 비교해 line buffer 도입 이유를 설명했다.</li>
-<li>single-port memory의 제한으로 pixel당 여러 read cycle이 필요했다는 병목을 짚었다.</li>
-<li>area/power와 performance의 trade-off를 인식하고 설계 선택을 설명했다.</li>
-<li>실제 코드의 <code>rLineBuf0[0:WIDTH-1]</code>, <code>rLineBuf1[0:WIDTH-1]</code>, <code>rPix[0:3]</code> 구성과 일치한다.</li>
-</ul>
-<h4 id="보완할-부분-2">보완할 부분<a class="heading-link" href="#보완할-부분-2" aria-label="이 절 링크">#</a></h4>
-<ul>
-<li>코드 기준 외부 BRAM에서는 매 clock 새 pixel 하나를 읽고, 두 line buffer가 이전 두 row를 보존하며 <code>rPix[0:3]</code>가 현재 row pixel을 shift한다.</li>
-<li>두 line buffer의 저장량은 기본 parameter 기준 <code>2 x 480 x 24 = 23,040 bit</code>이고, 추가 pixel register는 <code>4 x 24 = 96 bit</code>이다.</li>
-<li>Verilog에서 <code>reg</code>로 선언했다고 모두 flip-flop이라는 의미는 아니다. 합성 결과에 따라 register/LUTRAM 등의 memory resource로 구현될 수 있으므로 <code>두 줄의 line buffer array</code>라고 표현하는 것이 안전하다.</li>
-<li>tearing의 직접 원인은 buffer의 read/write 동기화 실패와 overwrite이다. Window 생성 throughput 부족은 처리율 저하와 속도 불일치를 키운 원인 중 하나라고 표현한다.</li>
-<li>tearing은 line buffer만으로 해결한 것이 아니라 input double buffering, bank switching, frame drop, OutBuf/LCD 제어와 함께 해결했다.</li>
-<li>초기 구조가 정확히 9 read인지, 재사용 시 3 read인지 질문받으면 당시 address sequence와 cycle 단위 동작을 설명할 수 있어야 한다.</li>
-</ul>
-<h4 id="말하기-키워드-2">말하기 키워드<a class="heading-link" href="#말하기-키워드-2" aria-label="이 절 링크">#</a></h4>
-<ul>
-<li>초기 구조<ul>
-<li>9개 pixel register</li>
-<li>Address-based sliding window</li>
-<li>Single-port BRAM</li>
-</ul>
-</li>
-<li>병목<ul>
-<li>한 clock에 한 address read</li>
-<li>최대 9 cycle/window</li>
-<li>Pixel 재사용해도 최소 3 cycle/window</li>
-<li>처리 throughput 부족</li>
-</ul>
-</li>
-<li>선택한 trade-off<ul>
-<li>Area·power 증가 감수</li>
-<li>Performance 우선</li>
-</ul>
-</li>
-<li>개선 구조<ul>
-<li>Image-width line buffer 2줄</li>
-<li>Current-row pixel register 4개</li>
-<li>매 clock 새 pixel 1개 입력</li>
-<li>이전 두 row 재사용</li>
-<li>현재 row 인접 pixel shift</li>
-</ul>
-</li>
-<li>결과<ul>
-<li>Pipeline fill 이후 1 window/cycle</li>
-</ul>
-</li>
-<li>Tearing 해결 요소 구분<ul>
-<li>Line buffer: 연산 throughput 개선</li>
-<li>Double buffering·frame drop·LCD read control: read/write 충돌과 overwrite 방지</li>
-</ul>
-</li>
-</ul>
-<h4 id="핵심-수치">핵심 수치<a class="heading-link" href="#핵심-수치" aria-label="이 절 링크">#</a></h4>
-<ul>
-<li>Image: <code>WIDTH=480</code>, <code>HEIGHT=272</code>, <code>RGB888=24 bit</code>.</li>
-<li>Line buffer: 2줄 x 480 pixel x 24 bit = 23,040 bit.</li>
-<li>Current-row shift storage: 4 pixel x 24 bit = 96 bit.</li>
-<li>Initial address-based sliding window: 최대 9 cycle/window, pixel 재사용 시에도 최소 3 cycle/window.</li>
-<li>Improved line-buffer-based streaming window: pipeline fill 이후 처리 구간에서 1 window/cycle.</li>
-<li>Improved target: pipeline fill 이후 처리 구간에서 1 window/cycle.</li>
-</ul>
-<h4 id="사실관계-주의-2">사실관계 주의<a class="heading-link" href="#사실관계-주의-2" aria-label="이 절 링크">#</a></h4>
-<ul>
-<li><code>line buffer를 넣어서 tearing을 해결했다</code>라고 단순화하지 않는다.</li>
-<li><code>line buffer array가 전부 flip-flop으로 합성됐다</code>고 합성 report 확인 없이 단정하지 않는다.</li>
-<li>처리 구간의 1 window/cycle과 row 초기 fill·row boundary overhead를 구분한다.</li>
-</ul>
-<h3 id="질문-3-3x3-window에-current-row-pixel-register가-4개인-이유">질문 3. 3x3 window에 current-row pixel register가 4개인 이유<a class="heading-link" href="#질문-3-3x3-window에-current-row-pixel-register가-4개인-이유" aria-label="이 절 링크">#</a></h3>
-<h4 id="지원자-원답변-3">지원자 원답변<a class="heading-link" href="#지원자-원답변-3" aria-label="이 절 링크">#</a></h4>
-<blockquote>
-<p>BRAM의 read latency가 1 clock이어서 필요한 pixel을 미리 가져오고, 제어와 데이터 정렬을 쉽게 하기 위해 4개를 사용했습니다.</p>
-</blockquote>
-<h4 id="평가">평가<a class="heading-link" href="#평가" aria-label="이 절 링크">#</a></h4>
-<ul>
-<li>핵심 이유를 정확하게 답했다.</li>
-<li>단순히 3개의 현재 row pixel을 보관하는 것이 아니라, BRAM read latency를 흡수하고 line buffer 갱신 시점까지 맞추는 추가 pipeline stage라는 설명이 중요하다.</li>
-</ul>
-<h4 id="실제-코드와의-대응">실제 코드와의 대응<a class="heading-link" href="#실제-코드와의-대응" aria-label="이 절 링크">#</a></h4>
-<ul>
-<li>새 <code>iPixel</code>은 매 clock <code>rPix[3]</code>으로 들어온다.</li>
-<li>기존 값은 <code>rPix[3] -&gt; rPix[2] -&gt; rPix[1] -&gt; rPix[0]</code> 방향으로 shift된다.</li>
-<li>현재 row의 3x3 window 출력에는 <code>rPix[1]</code>, <code>rPix[2]</code>, <code>rPix[3]</code>이 사용된다.</li>
-<li>추가 stage인 <code>rPix[0]</code>은 <code>rLineBuf1[rColCnt_d1] &lt;= rPix[0]</code> 경로로 다음 row 처리를 위한 line buffer 갱신에 사용된다.</li>
-<li>BRAM read와 내부 제어를 맞추기 위해 address는 <code>rAddr_d1/rAddr_d2</code>, column은 <code>rColCnt_d0/rColCnt_d1</code>로 지연해 정렬한다.</li>
-</ul>
-<h4 id="말하기-키워드-3">말하기 키워드<a class="heading-link" href="#말하기-키워드-3" aria-label="이 절 링크">#</a></h4>
-<ul>
-<li>실제 window current row: 3 pixel 필요</li>
-<li>추가 1개가 필요한 이유<ul>
-<li>BRAM read latency 1 clock</li>
-<li>Prefetch</li>
-<li>Pipeline alignment</li>
-<li>Line buffer 갱신</li>
-</ul>
-</li>
-<li>Shift 흐름<ul>
-<li>새 pixel → <code>rPix[3]</code></li>
-<li>기존 pixel 순차 shift</li>
-</ul>
-</li>
-<li>Window 출력<ul>
-<li><code>rPix[1]~rPix[3]</code></li>
-</ul>
-</li>
-<li>가장 오래된 pixel<ul>
-<li><code>rPix[0]</code></li>
-<li>다음 row용 line buffer로 이동</li>
-</ul>
-</li>
-<li>Control 정렬<ul>
-<li>Address delay</li>
-<li>Column counter delay</li>
-<li>BRAM data·window 위치·write 위치 일치</li>
-</ul>
-</li>
-</ul>
-<h4 id="사실관계-주의-3">사실관계 주의<a class="heading-link" href="#사실관계-주의-3" aria-label="이 절 링크">#</a></h4>
-<ul>
-<li>단순히 <code>미리 읽기 위해 4개</code>라고만 하지 말고 <code>현재 window 3개 + line-buffer 갱신·latency alignment 1개</code>로 설명한다.</li>
-<li>BRAM 자체 latency와 RTL에서 추가한 address/column delay register를 구분한다.</li>
-</ul>
-<h3 id="질문-4-검증-방법과-최종-결과">질문 4. 검증 방법과 최종 결과<a class="heading-link" href="#질문-4-검증-방법과-최종-결과" aria-label="이 절 링크">#</a></h3>
-<h4 id="지원자-원답변-4">지원자 원답변<a class="heading-link" href="#지원자-원답변-4" aria-label="이 절 링크">#</a></h4>
-<blockquote>
-<p>Python으로 golden logic을 만들어 pixel 값을 생성하고, testbench에서 불러와 전체 pixel을 비교했습니다. 최종 단계에서는 camera 동작을 task로 모델링해 입력에 연결하고 output을 보면서 top-level 동작을 확인했습니다. 마지막으로 FPGA 보드에 올려 실제로 정상 동작하는 것을 확인했습니다.</p>
-</blockquote>
-<h4 id="잘-답한-부분-3">잘 답한 부분<a class="heading-link" href="#잘-답한-부분-3" aria-label="이 절 링크">#</a></h4>
-<ul>
-<li>검증을 golden reference 비교, top-level scenario, 실제 보드 검증의 세 단계로 설명했다.</li>
-<li>단순 waveform 육안 확인이 아니라 전체 pixel 자동 비교를 수행했다는 점이 강하다.</li>
-<li>실제 camera timing을 task로 모델링해 시스템 수준의 입력을 만들었다.</li>
-</ul>
-<h4 id="실제-자료와의-대응">실제 자료와의 대응<a class="heading-link" href="#실제-자료와의-대응" aria-label="이 절 링크">#</a></h4>
-<ul>
-<li>Python reference로 입력 영상과 filtering 결과의 golden pixel text를 준비했다.</li>
-<li>Testbench에서 <code>$readmemh</code>로 <code>image1.txt</code>, <code>image2.txt</code>, <code>image1_565.txt</code>, <code>image2_565.txt</code>를 읽었다.</li>
-<li><code>compare_frame_with_image</code> task가 <code>480 x 272 = 130,560</code>개 pixel을 순회하며 expected/actual을 비교했다.</li>
-<li><code>send_one_frame_from_mem</code> task가 camera의 frame timing을 모델링해 한 frame을 입력했다.</li>
-<li>Camera/Input Buffer, Window3x3+Convolution+OutBuf, RGB 변환, LCD 제어를 개별 및 통합 testbench로 확인했다.</li>
-<li>최종적으로 Ultra96-V2 보드에서 camera input, filtering, TFT-LCD output의 정상 동작을 확인했다.</li>
-</ul>
-<h4 id="말하기-키워드-4">말하기 키워드<a class="heading-link" href="#말하기-키워드-4" aria-label="이 절 링크">#</a></h4>
-<ul>
-<li>1단계: Golden reference<ul>
-<li>Python filtering logic</li>
-<li>입력 영상·예상 출력 pixel 생성</li>
-<li><code>$readmemh</code>로 TB load</li>
-<li>Expected / actual 자동 비교</li>
-<li>480×272 = 130,560 pixel 전체 비교</li>
-</ul>
-</li>
-<li>2단계: Top-level simulation<ul>
-<li>Camera timing task model</li>
-<li>PCLK, VSYNC, HSYNC, pixel data</li>
-<li>Camera → buffer → convolution → OutBuf 전체 흐름</li>
-</ul>
-</li>
-<li>3단계: 실제 board<ul>
-<li>Ultra96-V2</li>
-<li>OV5640 input</li>
-<li>Filter 적용</li>
-<li>TFT-LCD 안정 출력</li>
-</ul>
-</li>
-<li>결과 수치<ul>
-<li>81.97 FPS</li>
-<li>초기 구조 대비 약 9.93배</li>
-</ul>
-</li>
-<li>주의<ul>
-<li>FPS 측정·계산 근거 별도 확인</li>
-</ul>
-</li>
-</ul>
-<h4 id="사실관계-주의-4">사실관계 주의<a class="heading-link" href="#사실관계-주의-4" aria-label="이 절 링크">#</a></h4>
-<ul>
-<li>Python이 RTL을 직접 검증했다고 표현하기보다, Python으로 golden pixel 데이터를 만들고 testbench가 expected/actual을 비교했다고 설명한다.</li>
-<li>실제 board test와 simulation의 검증 범위를 구분한다.</li>
-<li>81.97 FPS의 정확한 계산·측정 방식은 별도로 확인해 둔다.</li>
-</ul>
-<h3 id="질문-5-이-설계의-한계와-다시-설계한다면-개선할-점">질문 5. 이 설계의 한계와 다시 설계한다면 개선할 점<a class="heading-link" href="#질문-5-이-설계의-한계와-다시-설계한다면-개선할-점" aria-label="이 절 링크">#</a></h3>
-<h4 id="지원자-원답변-5">지원자 원답변<a class="heading-link" href="#지원자-원답변-5" aria-label="이 절 링크">#</a></h4>
-<blockquote>
-<p>정확히는 잘 모르겠습니다. 동기화 방식이나 설계 쪽에 문제가 있는지 실제 RTL을 보고 판단하고 싶습니다.</p>
-</blockquote>
-<h4 id="먼저-잘-설계된-부분">먼저 잘 설계된 부분<a class="heading-link" href="#먼저-잘-설계된-부분" aria-label="이 절 링크">#</a></h4>
-<ul>
-<li>Camera PCLK domain의 pixel data를 100 MHz processing domain으로 넘길 때 dual-clock BRAM을 사용했다.</li>
-<li>Input buffer를 두 bank로 구성해 camera write와 processing read가 서로 다른 bank를 사용하도록 했다.</li>
-<li>1-bit bank select 신호는 processing clock domain에서 2FF synchronizer를 거쳐 사용했다.</li>
-<li>Processing 결과와 TFT read clock 사이에도 dual-clock memory를 사용했다.</li>
-<li>Frame drop과 bank switching을 적용해 실제 보드에서 안정적인 영상을 출력했다.</li>
-</ul>
-<p>따라서 이 설계를 단순히 <code>CDC를 잘못 설계했다</code>고 평가하면 안 된다. Pixel data path에는 적절한 clock-domain separation을 적용했고, 실제 시스템도 정상 동작했다. 아래 내용은 동작 실패 원인이라기보다 속도·해상도·clock 조건이 달라져도 견딜 수 있게 만드는 robustness와 scalability 개선점이다.</p>
-<h4 id="가장-중요한-한계-명시적인-frame-ownership-handshake-부족">가장 중요한 한계: 명시적인 frame ownership handshake 부족<a class="heading-link" href="#가장-중요한-한계-명시적인-frame-ownership-handshake-부족" aria-label="이 절 링크">#</a></h4>
-<ul>
-<li>Input 쪽에서는 TFT clock domain의 multi-bit <code>i_Lcd_addr</code>를 camera PCLK domain에서 직접 확인해 LCD 시작 여부를 판단한다.</li>
-<li>Output 쪽에서는 100 MHz domain의 multi-bit <code>iRamWrAddr</code>를 TFT clock domain에서 직접 확인해 LCD read 시작 여부를 판단한다.</li>
-<li>Multi-bit address가 bit별로 서로 다른 시점에 바뀔 수 있고 metastability 가능성도 있으므로, 다른 clock domain에서 이를 그대로 control 조건으로 사용하는 것은 robust하지 않다.</li>
-<li><code>address가 0이 아니다</code>는 조건은 <code>한 frame의 write가 완전히 끝나 LCD가 읽어도 안전하다</code>는 의미와도 다르다.</li>
-<li>Input bank 전환도 명시적인 request/acknowledge가 아니라 VSYNC와 blanking interval 동안 read side가 새 bank 선택을 따라올 것이라는 timing assumption에 의존한다.</li>
-</ul>
-<h4 id="두-번째-한계-output-buffer가-완전한-ping-pong-구조가-아님">두 번째 한계: Output buffer가 완전한 ping-pong 구조가 아님<a class="heading-link" href="#두-번째-한계-output-buffer가-완전한-ping-pong-구조가-아님" aria-label="이 절 링크">#</a></h4>
-<ul>
-<li>Processing logic이 OutBuf에 쓰는 동안 TFT controller가 같은 buffer를 읽을 수 있다.</li>
-<li>LCD는 complete-frame 신호가 아니라 write address 상태를 보고 시작하므로, 처리 속도나 LCD 속도, 해상도가 바뀌면 아직 쓰지 않은 영역을 읽거나 overwrite 중인 frame을 읽어 tearing이 다시 발생할 수 있다.</li>
-<li>현재 조건에서는 processing 속도가 충분히 빠르고 frame drop/timing 제어가 맞아 정상 동작했지만, 특정 속도 관계에 의존하는 구조이다.</li>
-</ul>
-<h4 id="다시-설계한다면">다시 설계한다면<a class="heading-link" href="#다시-설계한다면" aria-label="이 절 링크">#</a></h4>
+<h4 id="답변-키워드">답변 키워드<a class="heading-link" href="#답변-키워드" aria-label="이 절 링크">#</a></h4>
 <ol>
-<li>Input과 output 모두 ping-pong frame buffer와 명시적인 buffer ownership을 둔다.</li>
-<li>Writer가 frame 전체를 쓴 뒤 1-bit <code>frame_done</code> toggle 또는 request를 상대 clock domain으로 보낸다.</li>
-<li>LCD는 자기 domain의 VSYNC 경계에서만 read bank를 전환한다.</li>
-<li>LCD가 해당 frame을 모두 소비한 뒤 <code>frame_consumed</code> acknowledge를 돌려보내고, 그 전에는 writer가 해당 bank를 재사용하지 못하게 한다.</li>
-<li>각 clock domain마다 reset synchronizer를 두어 reset은 asynchronous assertion, synchronous deassertion 방식으로 해제한다.</li>
-<li>TFT clock은 fabric counter로 직접 생성하기보다 Clocking Wizard의 MMCM/PLL 또는 global clock 구조를 사용한다.</li>
+<li><strong>전체 data flow</strong><ul>
+<li><code>OV5640 → camera_to_ram → 2-bank input BRAM → Window3x3 → Conv3x3 → RGB565 → OutBuf → LCD controller</code></li>
+<li>PS: SCCB/I2C camera 초기화, GPIO reset, AXI-Lite filter mode·kernel 설정</li>
+<li>PL: pixel capture·buffer·convolution·display timing</li>
+</ul>
+</li>
+<li><strong>본인 역할</strong><ul>
+<li>Window3x3·line buffer</li>
+<li>OutBuf/LCD timing 동기화</li>
+<li>PS C 제어 코드</li>
+<li>Top integration·testbench·board 확인</li>
+<li>팀원의 MAC/세부 block 기여와 구분해서 말하기</li>
+</ul>
+</li>
+<li><strong>초기 병목</strong><ul>
+<li>9개 register만 두고 BRAM address를 바꾸며 3×3 pixel 수집</li>
+<li>Single-port RAM·1-clock read latency</li>
+<li>재사용해도 pixel당 최소 여러 cycle</li>
+<li>연산 throughput이 display 소비 속도를 따라가지 못해 tearing·낮은 FPS</li>
+</ul>
+</li>
+<li><strong>Line buffer 동작</strong><ul>
+<li>이전 두 row를 width만큼 저장</li>
+<li>현재 row pixel과 각 row의 shift register를 매 cycle 이동</li>
+<li>같은 pixel을 다시 BRAM에서 읽지 않고 세 row의 최근 세 column 재사용</li>
+<li>pipeline fill 이후 매 cycle 3×3 window valid</li>
+</ul>
+</li>
+<li><strong>경계 처리</strong><ul>
+<li>FIRST_ROW·LAST_ROW와 column 위치 추적</li>
+<li>image 밖의 값은 zero padding</li>
+<li>window valid와 pixel 좌표를 함께 정렬</li>
+</ul>
+</li>
+<li><strong>Camera–연산–LCD sync</strong><ul>
+<li>서로 다른 clock/timing 조건</li>
+<li>Camera write와 processing read를 2-bank BRAM으로 분리</li>
+<li>VSYNC 기준 bank 전환, LCD가 이전 frame을 읽는 중이면 frame drop으로 overwrite 방지</li>
+<li>Bank select control은 2-stage synchronizer</li>
+</ul>
+</li>
+<li><strong>검증</strong><ul>
+<li>Python reference로 expected pixel 생성</li>
+<li>TB에서 전체 pixel 비교</li>
+<li>Camera PCLK/HSYNC/VSYNC를 task로 모델링</li>
+<li>Mode별 convolution·clamp·RGB 변환 확인</li>
+<li>실제 board에서 camera input과 LCD output 확인</li>
+</ul>
+</li>
+<li><strong>다시 설계한다면</strong><ul>
+<li>명시적인 frame ownership handshake</li>
+<li>Output까지 완전한 ping-pong buffer</li>
+<li>Clock domain 사이 async FIFO 또는 handshake</li>
+<li>Underflow/overflow counter와 assertion</li>
+<li>Resolution·clock 비율 변화에 대한 stress test</li>
+</ul>
+</li>
 </ol>
-<h4 id="말하기-키워드-5">말하기 키워드<a class="heading-link" href="#말하기-키워드-5" aria-label="이 절 링크">#</a></h4>
+<h4 id="핵심-수치-주의">핵심 수치·주의<a class="heading-link" href="#핵심-수치-주의" aria-label="이 절 링크">#</a></h4>
 <ul>
-<li>현재 확인된 장점<ul>
-<li>Pixel data: dual-clock BRAM</li>
-<li>1-bit bank select: 2FF synchronizer</li>
-<li>실제 board 정상 동작</li>
+<li>Platform: Ultra96-V2, Zynq UltraScale+ MPSoC</li>
+<li>Camera: OV5640, display: TFT-LCD</li>
+<li>최종 보고 수치: 81.97 FPS — 측정 조건을 함께 답하고 과장하지 않기</li>
+<li>“CDC가 전혀 없었다”가 아니라 일부 control CDC는 synchronizer, frame 전체 ownership은 보완 여지</li>
+</ul>
+<h3 id="프로젝트-2-risc-v-mini-mcu-rtl-통합">프로젝트 2. RISC-V Mini MCU RTL 통합<a class="heading-link" href="#프로젝트-2-risc-v-mini-mcu-rtl-통합" aria-label="이 절 링크">#</a></h3>
+<h4 id="30초-모범답안-2">30초 모범답안<a class="heading-link" href="#30초-모범답안-2" aria-label="이 절 링크">#</a></h4>
+<blockquote>
+<p>직접 구현한 RV32I 5-stage core를 중심으로 AXI-Lite interconnect, APB peripheral, AXI-Stream DMA, PLIC-lite와 UART bootloader를 통합한 Mini MCU 프로젝트입니다. CPU는 register 설정과 interrupt·CRC·image 처리를 담당하고, UART RX에서 SRAM으로 들어오는 데이터와 SRAM에서 SPI로 나가는 반복 전송은 DMA가 담당하도록 control path와 data path를 분리했습니다. SystemVerilog RTL, RISC-V C firmware, Python 전송 도구를 함께 구성해 UART boot부터 DMA·PLIC interrupt·SPI 출력까지 end-to-end로 확인했습니다.</p>
+</blockquote>
+<h4 id="답변-키워드-2">답변 키워드<a class="heading-link" href="#답변-키워드-2" aria-label="이 절 링크">#</a></h4>
+<ol>
+<li><strong>전체 구조</strong><ul>
+<li>RV32I 5-stage pipeline</li>
+<li>Local Boot ROM·I-SRAM·D-SRAM</li>
+<li>AXI-Lite master adapter·1×4 interconnect</li>
+<li>AXI-Lite-to-APB bridge</li>
+<li>Timer·GPIO·SPI·I2C·UART·PLIC-lite</li>
+<li>AXI-Lite control + AXI-Stream data DMA</li>
 </ul>
 </li>
-<li>핵심 한계<ul>
-<li>Frame ownership handshake 불명확</li>
-<li>일부 제어가 다른 clock domain의 multi-bit address와 VSYNC timing에 의존</li>
-<li>Output이 완전한 ping-pong buffer가 아님</li>
-<li>Clock 비율·해상도 변화 시 tearing 재발 가능</li>
+<li><strong>Control path와 data path</strong><ul>
+<li>Control: CPU가 MMIO로 DMA·peripheral register 설정</li>
+<li>Data: <code>UART RX stream → DMA S2MM → D-SRAM</code>, <code>D-SRAM → DMA MM2S → SPI TX stream</code></li>
+<li>CPU byte-copy 부담과 polling 감소</li>
 </ul>
 </li>
-<li>개선 구조<ul>
-<li>Input/output ping-pong frame buffer</li>
-<li>Writer 완료 → <code>frame_done</code> request</li>
-<li>LCD는 VSYNC 경계에서만 read bank 전환</li>
-<li>LCD 완료 → <code>frame_consumed</code> acknowledge</li>
-<li>Ack 전까지 writer가 해당 bank 재사용 금지</li>
+<li><strong>AXI-Lite·AXI-Stream·APB 선택</strong><ul>
+<li>AXI-Lite: 주소가 있는 register·memory control access</li>
+<li>AXI-Stream: 주소 없이 연속 payload와 backpressure</li>
+<li>APB: 저속 peripheral의 단순 register interface</li>
 </ul>
 </li>
-<li>추가 개선<ul>
-<li>Domain별 reset synchronizer</li>
-<li>Async assert / sync deassert</li>
-<li>Fabric 분주 clock 대신 MMCM/PLL·global clock 사용</li>
+<li><strong>Pipeline hazard</strong><ul>
+<li>EX/MEM·MEM/WB forwarding</li>
+<li>Load-use는 data가 늦게 나오므로 stall</li>
+<li>Taken branch/JAL은 younger instruction flush·PC redirect</li>
+<li>Bus wait 동안 pipeline state 보존</li>
 </ul>
 </li>
-<li>답변 표현<ul>
-<li>“현재 설계가 틀렸다”가 아님</li>
-<li>“현재 조건에서는 동작하지만 조건 변화에 대한 robustness가 부족”</li>
+<li><strong>SRAM arbitration</strong><ul>
+<li>CPU와 DMA request를 2×1 arbiter가 조정</li>
+<li>한 master에 grant하면 transaction 종료까지 ownership 유지</li>
+<li>Starvation 방지를 위해 우선순위 또는 round-robin 확장 가능</li>
 </ul>
 </li>
+<li><strong>PLIC-lite 흐름</strong><ul>
+<li>Peripheral IRQ → pending</li>
+<li>Enable·priority·threshold 적용</li>
+<li>CPU MEIP·mcause 11 trap</li>
+<li>Handler가 claim ID 확인 → peripheral status clear → complete write</li>
+<li>Timer는 MTIP·mcause 7 경로로 PLIC를 거치지 않음</li>
 </ul>
-<h4 id="추가로-질문받을-수-있는-개선점">추가로 질문받을 수 있는 개선점<a class="heading-link" href="#추가로-질문받을-수-있는-개선점" aria-label="이 절 링크">#</a></h4>
+</li>
+<li><strong>UART bootloader 이유</strong><ul>
+<li>Boot ROM은 고정</li>
+<li>UART packet으로 I-SRAM에 application 적재 후 entry jump</li>
+<li>Firmware 수정마다 FPGA bitstream을 다시 만들 필요 감소</li>
+<li>Linker script·startup·packet checksum까지 HW/SW contract</li>
+</ul>
+</li>
+<li><strong>검증</strong><ul>
+<li>Core instruction·hazard 단위 test</li>
+<li>DMA aligned/unaligned·range error</li>
+<li>PLIC interrupt·claim/complete</li>
+<li>Firmware와 Python host tool</li>
+<li>Image payload의 UART→DMA→memory→SPI end-to-end compare</li>
+</ul>
+</li>
+<li><strong>현재 한계</strong><ul>
+<li>Single-hart·machine-mode 중심 PLIC-lite</li>
+<li>Claim read가 표준 PLIC처럼 atomic pending clear를 수행하지 않음</li>
+<li>Active/in-flight와 raw-high-at-complete 처리 보완 필요</li>
+<li>Cache·MMU·고성능 outstanding interconnect 없음</li>
+</ul>
+</li>
+</ol>
+<h4 id="ai-도움-질문-대응">AI 도움 질문 대응<a class="heading-link" href="#ai-도움-질문-대응" aria-label="이 절 링크">#</a></h4>
 <ul>
-<li>일부 control register의 reset 누락과 여러 clock domain에 공통 reset을 바로 사용하는 부분은 domain별 reset synchronizer로 보완한다.</li>
-<li><code>rLineBuf0/1</code>은 동시에 여러 pixel을 읽는 구조라 합성 시 BRAM보다 register/LUTRAM resource를 많이 사용할 수 있다. 합성 report를 확인한 뒤 memory banking, vendor line-buffer IP, shift-register resource 등을 검토한다.</li>
-<li>Frame drop은 demo를 안정화하는 실용적인 선택이지만 frame 유실과 가변 latency가 생긴다. 요구사항에 따라 async FIFO, buffer queue 또는 backpressure를 적용할 수 있다.</li>
-<li>Combinational next-state logic에는 blocking assignment와 default assignment를 일관되게 사용해 latch/race 가능성과 lint warning을 줄인다.</li>
+<li>외부 도움을 받은 부분과 직접 검증한 부분 구분</li>
+<li>답변 기준<ul>
+<li>“구조 초안과 반복 코드 작성에는 도구를 활용했지만, interface contract·memory map·waveform·firmware 동작은 직접 대조했습니다.”</li>
+<li>모르는 RTL 세부를 추측하지 말고 현재 code 기준 한계를 설명</li>
 </ul>
-<h4 id="사실관계-주의-5">사실관계 주의<a class="heading-link" href="#사실관계-주의-5" aria-label="이 절 링크">#</a></h4>
+</li>
+</ul>
+<h3 id="프로젝트-3-axi-to-apb-bridge">프로젝트 3. AXI-to-APB Bridge<a class="heading-link" href="#프로젝트-3-axi-to-apb-bridge" aria-label="이 절 링크">#</a></h3>
+<h4 id="30초-모범답안-3">30초 모범답안<a class="heading-link" href="#30초-모범답안-3" aria-label="이 절 링크">#</a></h4>
+<blockquote>
+<p>AXI의 burst transaction을 APB의 Setup–Access 단일 전송으로 분해하는 학습용 bridge를 설계했습니다. Write와 read FSM, 최대 4-beat counter, 4개 APB slave address decode와 response path를 구현하고 AES peripheral까지 연결했습니다. 다만 실제 코드를 다시 검토한 결과 32-bit·single-clock·single-outstanding·INCR 형태의 제한된 AXI subset이며, 동시 AW/AR arbitration과 wait-state W handshake, error response encoding은 보완이 필요합니다. 상용 IP라고 표현하기보다 protocol 변환 원리와 개선점을 이해한 프로젝트로 설명하겠습니다.</p>
+</blockquote>
+<h4 id="답변-키워드-3">답변 키워드<a class="heading-link" href="#답변-키워드-3" aria-label="이 절 링크">#</a></h4>
+<ol>
+<li><strong>AXI와 APB 차이</strong><ul>
+<li>AXI: 독립 5-channel, VALID/READY, burst·pipelining·outstanding 가능</li>
+<li>APB: SETUP/ACCESS 2-phase, peripheral register용, 한 번에 한 transfer</li>
+<li>Bridge 역할: AXI transaction 의미·순서·response를 APB transfer로 보존</li>
+</ul>
+</li>
+<li><strong>APB phase</strong><ul>
+<li>SETUP: PSEL=1, PENABLE=0, address/control/data 안정</li>
+<li>ACCESS: PSEL=1, PENABLE=1</li>
+<li>PREADY=0이면 address/control/data와 PSEL/PENABLE 유지</li>
+</ul>
+</li>
+<li><strong>현재 burst 처리</strong><ul>
+<li>AWLEN/ARLEN 2-bit → 1~4 beat</li>
+<li>각 beat마다 APB SETUP→ACCESS</li>
+<li>완료 후 주소 <code>+4</code></li>
+<li>FIFO가 없어 APB 처리 동안 해당 AXI slave에 backpressure</li>
+</ul>
+</li>
+<li><strong>현재 지원 범위</strong><ul>
+<li>32-bit data</li>
+<li>Single clock</li>
+<li>Single outstanding·in-order</li>
+<li>사실상 32-bit aligned INCR burst subset</li>
+<li>ID·SIZE·BURST·WSTRB·PROT·PSLVERR 미지원</li>
+</ul>
+</li>
+<li><strong>AW와 W 독립성</strong><ul>
+<li>표준 AXI에서는 AW와 W가 독립적으로 handshake</li>
+<li>현재 구현은 AW를 먼저 받고 W를 순차 처리하는 단순화 구조</li>
+<li>발전 방향: AW command FIFO + W data FIFO/skid buffer, WLAST/AWLEN 일치 검사</li>
+</ul>
+</li>
+<li><strong>Wait-state 개선</strong><ul>
+<li>현재는 APB Enable 동안 WREADY가 유지돼 긴 PREADY stall에서 다음 W beat를 잘못 handshake할 위험</li>
+<li>수정: W handshake 시 내부 buffer에 한 beat 저장 → WREADY 낮춤 → APB 완료 후 다음 beat 수신</li>
+</ul>
+</li>
+<li><strong>Error response</strong><ul>
+<li>AXI: OKAY=00, EXOKAY=01, SLVERR=10, DECERR=11</li>
+<li>Address decode 실패는 일반적으로 DECERR</li>
+<li>APB PSLVERR는 SLVERR로 변환</li>
+<li>Response는 BVALID/RVALID handshake가 끝날 때까지 stable</li>
+</ul>
+</li>
+<li><strong>실제 코드 재검토에서 찾은 보완점</strong><ul>
+<li>AW와 AR이 같은 cycle에 오면 두 FSM이 동시에 시작할 수 있음 → 하나의 arbiter/grant 필요</li>
+<li><code>0x7004_xxxx</code>처럼 slave index 4 이상이면 PSEL=0·PREADY=0으로 hang 가능 → region+index decode</li>
+<li>BRESP가 next-state에 의존 → current transaction의 latched response 사용</li>
+<li>WLAST 미사용 → AWLEN과 consistency check</li>
+</ul>
+</li>
+<li><strong>FIFO·CDC로 발전</strong><ul>
+<li>같은 clock: synchronous request/response FIFO</li>
+<li>다른 clock: async FIFO와 Gray pointer</li>
+<li>AW/W pairing, AR request, R/B response를 방향별로 안전하게 전달</li>
+<li>FIFO는 순간 burst를 흡수하지만 지속 throughput은 APB bandwidth에 제한</li>
+</ul>
+</li>
+</ol>
+<h4 id="면접에서-피할-표현">면접에서 피할 표현<a class="heading-link" href="#면접에서-피할-표현" aria-label="이 절 링크">#</a></h4>
 <ul>
-<li><code>설계가 틀렸다</code>, <code>CDC가 전혀 안 됐다</code>고 말하지 않는다. Pixel data에는 dual-clock BRAM을 사용했고 실제 board 동작도 확인했다.</li>
-<li>문제를 <code>현재 조건에서 실패했다</code>가 아니라 <code>현재 clock 비율과 blanking timing에 의존하므로 조건 변화에 대한 robustness가 부족하다</code>고 표현한다.</li>
-<li>면접에서는 여러 사소한 RTL 문제를 나열하기보다 <code>frame ownership handshake + output ping-pong buffer</code>를 주 개선안으로 설명한다.</li>
+<li>“AXI4 full specification을 완전히 지원한다.”</li>
+<li>“APB wait-state를 충분히 검증했다.”</li>
+<li>“FIFO를 넣으면 APB 평균 bandwidth도 올라간다.”</li>
 </ul>
+<h3 id="프로젝트-4-apb-aes-128-ip">프로젝트 4. APB AES-128 IP<a class="heading-link" href="#프로젝트-4-apb-aes-128-ip" aria-label="이 절 링크">#</a></h3>
+<h4 id="30초-모범답안-4">30초 모범답안<a class="heading-link" href="#30초-모범답안-4" aria-label="이 절 링크">#</a></h4>
+<blockquote>
+<p>AES-128 encryption core에 32-bit APB register interface와 128-bit input/output buffer, control FSM과 interrupt를 붙여 SoC peripheral 형태로 만든 프로젝트입니다. Software가 APB로 plaintext와 key를 쓰면 네 개의 32-bit word를 128-bit block으로 packing하고, AES core의 10-round 연산 후 결과를 OutBuf에 저장해 APB read와 interrupt로 제공합니다. Python golden vector와 core·top testbench를 이용해 결과를 비교했고, byte ordering 불일치를 waveform으로 추적해 endian 변환을 수정했습니다.</p>
+</blockquote>
+<h4 id="답변-키워드-4">답변 키워드<a class="heading-link" href="#답변-키워드-4" aria-label="이 절 링크">#</a></h4>
+<ol>
+<li><strong>AES-128 기본</strong><ul>
+<li>Block 128-bit, key 128-bit, 10 rounds</li>
+<li>Initial AddRoundKey</li>
+<li>Round 1~9: SubBytes → ShiftRows → MixColumns → AddRoundKey</li>
+<li>Final round: MixColumns 제외</li>
+</ul>
+</li>
+<li><strong>각 연산 역할</strong><ul>
+<li>SubBytes: S-box 비선형 치환</li>
+<li>ShiftRows: byte 위치 순환 이동</li>
+<li>MixColumns: GF(2^8) column 확산</li>
+<li>AddRoundKey: round key XOR</li>
+<li>KeyExpansion: initial key에서 round key 생성</li>
+</ul>
+</li>
+<li><strong>APB–AES width 변환</strong><ul>
+<li>APB 32-bit, AES block 128-bit</li>
+<li>Address 하위 word select로 네 번 write해 한 block packing</li>
+<li>Result도 네 번 read로 unpacking</li>
+</ul>
+</li>
+<li><strong>Control flow</strong><ul>
+<li>APB input/key/control write</li>
+<li>InBuf read</li>
+<li>AES start/busy/done</li>
+<li>OutBuf write</li>
+<li>Status/interrupt</li>
+</ul>
+</li>
+<li><strong>Iterative와 fully unrolled</strong><ul>
+<li>Iterative: round hardware 재사용, area·power 감소, latency 증가</li>
+<li>Unrolled: 여러 round 병렬/pipeline, throughput 증가, area·routing 증가</li>
+<li>현재 프로젝트는 학습·area 중심의 iterative 구조</li>
+</ul>
+</li>
+<li><strong>Endian 문제</strong><ul>
+<li>Software word order·byte order와 AES state matrix mapping 불일치</li>
+<li>단순 암호 결과만 보고 찾기 어려움</li>
+<li>Golden vector, buffer word, core input/state를 단계별 비교</li>
+</ul>
+</li>
+<li><strong>검증</strong><ul>
+<li>Known-answer AES vector</li>
+<li>APB write/read transaction</li>
+<li>32↔128 packing</li>
+<li>Start/done/interrupt timing</li>
+<li>Multiple case와 endian boundary</li>
+</ul>
+</li>
+<li><strong>개선 방향</strong><ul>
+<li>Decryption mode</li>
+<li>Multi-block buffering·streaming</li>
+<li>128-bit 배수가 아닌 길이의 padding은 protocol/software와 명확히 정의</li>
+<li>Key 보안·zeroization·side-channel은 별도 보안 설계 필요</li>
+</ul>
+</li>
+</ol>
+<h3 id="프로젝트-5-79-tap-fir-filter">프로젝트 5. 79-tap FIR Filter<a class="heading-link" href="#프로젝트-5-79-tap-fir-filter" aria-label="이 절 링크">#</a></h3>
+<h4 id="30초-모범답안-5">30초 모범답안<a class="heading-link" href="#30초-모범답안-5" aria-label="이 절 링크">#</a></h4>
+<blockquote>
+<p>Kaiser window 기반 79-tap FIR filter를 Verilog로 구현한 프로젝트입니다. 79-depth delay chain과 coefficient SRAM, multiplier·accumulator·controller를 구성했고, 대칭 coefficient를 이용해 39개 sample pair와 center tap을 합친 40개 coefficient만 저장했습니다. 이를 네 개의 parallel MAC lane에서 열 group으로 처리해 multiplier 수와 처리시간의 균형을 잡았습니다. Coefficient update와 filtering mode를 분리하고, waveform에서 RAM address·multiplier input·accumulator timing을 함께 확인했습니다.</p>
+</blockquote>
+<h4 id="답변-키워드-5">답변 키워드<a class="heading-link" href="#답변-키워드-5" aria-label="이 절 링크">#</a></h4>
+<ol>
+<li><strong>FIR 식과 tap</strong><ul>
+<li><code>y[n] = Σ h[k]x[n-k]</code></li>
+<li>Tap 수: 사용하는 delayed sample·coefficient 항의 개수</li>
+<li>FIR은 feedback이 없어 구조적으로 안정적이고 linear phase 설계 가능</li>
+</ul>
+</li>
+<li><strong>79-tap symmetry folding</strong><ul>
+<li><code>h[k] = h[78-k]</code></li>
+<li><code>h[k]x[n-k] + h[78-k]x[n-(78-k)]</code></li>
+<li><code>h[k] × (두 sample의 합)</code>으로 변환</li>
+<li>39 pair + center tap = 40 coefficient</li>
+</ul>
+</li>
+<li><strong>4-parallel 구조</strong><ul>
+<li>Coefficient RAM 10-depth × 4 bank</li>
+<li>네 MAC lane이 한 cycle/group에 네 folded term 처리</li>
+<li>총 40 term을 10 group으로 계산한 뒤 final sum</li>
+</ul>
+</li>
+<li><strong>Latency와 throughput</strong><ul>
+<li>Pipeline fill·FSM state·RAM read latency 포함</li>
+<li>정확한 수치는 waveform/state 기준으로 답함</li>
+<li>4-parallel은 full 40-parallel보다 resource 절약, single-MAC보다 latency 감소</li>
+</ul>
+</li>
+<li><strong>Bit width 결정</strong><ul>
+<li>Sample width + coefficient width가 product width</li>
+<li>누산 항 수만큼 <code>ceil(log2(N))</code> guard bit 고려</li>
+<li>Signed 연산·최악 입력/계수 합으로 overflow 검토</li>
+<li>정확한 구현 width를 기억하지 못하면 원리와 code 확인 필요를 구분</li>
+</ul>
+</li>
+<li><strong>Fixed-point 처리</strong><ul>
+<li>Coefficient scale 정의</li>
+<li>곱셈 후 fractional bit 정렬</li>
+<li>Truncation/rounding과 wrap/saturation 선택</li>
+<li>현재 프로젝트가 어떤 방식을 썼는지 waveform·RTL 기준으로만 답하기</li>
+</ul>
+</li>
+<li><strong>Coefficient update 충돌</strong><ul>
+<li>Update mode와 filtering mode 분리</li>
+<li>Single-port SRAM에서 read/write 동시 충돌 방지</li>
+<li>실시간 coefficient 교체가 필요하면 shadow bank와 atomic swap</li>
+</ul>
+</li>
+<li><strong>검증·문제 해결</strong><ul>
+<li>Coefficient write sequence</li>
+<li>Delay-chain index</li>
+<li>Folded pair</li>
+<li>Lane별 accumulator clear/update</li>
+<li>최종 sum을 단계적으로 waveform 관찰</li>
+</ul>
+</li>
+<li><strong>개선 방향</strong><ul>
+<li>Python/MATLAB golden sample 자동 비교</li>
+<li>Saturation·rounding 명시</li>
+<li>DSP slice inference와 timing/resource report 정량화</li>
+<li>Streaming valid/ready interface</li>
+</ul>
+</li>
+</ol>
+<h3 id="프로젝트-6-uvm-검증-환경">프로젝트 6. UVM 검증 환경<a class="heading-link" href="#프로젝트-6-uvm-검증-환경" aria-label="이 절 링크">#</a></h3>
+<h4 id="30초-모범답안-6">30초 모범답안<a class="heading-link" href="#30초-모범답안-6" aria-label="이 절 링크">#</a></h4>
+<blockquote>
+<p>SystemVerilog UVM 1.2로 Adder, RAM, FIFO, UART TX/RX, SPI master/slave, I2C master/slave의 9개 DUT를 검증했습니다. Test–env–agent 구조에서 sequence가 transaction을 만들고 driver가 interface pin으로 변환했으며, monitor가 관찰한 transaction을 analysis port로 scoreboard와 coverage에 전달했습니다. Directed와 constrained-random scenario, assertion, functional coverage를 함께 사용해 9개 bench에서 scoreboard fail과 UVM error 없이 목표 coverage를 달성했습니다.</p>
+</blockquote>
+<h4 id="답변-키워드-6">답변 키워드<a class="heading-link" href="#답변-키워드-6" aria-label="이 절 링크">#</a></h4>
+<ol>
+<li><strong>Architecture</strong><ul>
+<li>Test: configuration·scenario 선택</li>
+<li>Env: agent·scoreboard·coverage 조립</li>
+<li>Agent: sequencer·driver·monitor</li>
+<li>Sequence item: transaction data</li>
+<li>Driver: transaction→pin</li>
+<li>Monitor: pin→transaction</li>
+<li>Scoreboard: expected vs actual</li>
+<li>Coverage: verification plan의 bin 측정</li>
+</ul>
+</li>
+<li><strong>Sequence와 sequencer</strong><ul>
+<li>Sequence: transaction 생성 절차</li>
+<li>Sequencer: 여러 sequence의 arbitration·driver 전달</li>
+<li>Driver는 <code>get_next_item/item_done</code></li>
+</ul>
+</li>
+<li><strong>TLM 연결</strong><ul>
+<li>Monitor <code>analysis_port.write(transaction)</code></li>
+<li>Scoreboard/coverage의 analysis implementation·export로 broadcast</li>
+<li>Sequencer–driver는 seq_item pull port/export</li>
+<li>Clock/reset 같은 pin signal은 virtual interface이며 TLM 연결이 아님</li>
+</ul>
+</li>
+<li><strong>Scoreboard와 assertion 차이</strong><ul>
+<li>Assertion: cycle·protocol rule</li>
+<li>Scoreboard: transaction-level functional result·ordering</li>
+<li>둘은 대체 관계가 아니라 보완</li>
+</ul>
+</li>
+<li><strong>Coverage hole 대응</strong><ul>
+<li>Uncovered bin 확인</li>
+<li>DUT 도달 가능성·sampling 오류·constraint 과제약 구분</li>
+<li>Directed test 또는 constraint/weight 조정</li>
+<li>Bug fix 후 regression</li>
+<li>의미 없는 bin이면 verification plan 근거로 ignore/illegal 결정</li>
+</ul>
+</li>
+<li><strong>Random을 사용한 이유</strong><ul>
+<li>Directed test는 대표 정상·error path 보장</li>
+<li>Random은 timing 조합·boundary·back-to-back·동시 조건 탐색</li>
+<li>Coverage hole을 기준으로 distribution을 조정</li>
+</ul>
+</li>
+<li><strong>Protocol 예시</strong><ul>
+<li>UART: start/data/parity/stop, baud jitter, timeout</li>
+<li>SPI: CPOL/CPHA 4 mode, CS, sample/shift edge</li>
+<li>I2C: 7-bit address+R/W, ACK/NACK, open-drain START/STOP</li>
+<li>FIFO: ordering, full/empty, simultaneous read/write, overflow/underflow</li>
+</ul>
+</li>
+<li><strong>Virtual sequence·multi-agent 정직한 답변</strong><ul>
+<li>개념: 여러 agent sequence를 system scenario로 조율</li>
+<li>현재 portfolio는 DUT별 독립 bench 중심이라 실제 multi-agent virtual sequence를 핵심으로 사용하지 않음</li>
+<li>SoC 환경으로 확장하면 bus master·interrupt·peripheral agent를 virtual sequencer로 조율</li>
+</ul>
+</li>
+<li><strong>Coverage 100% 주의</strong><ul>
+<li>정의한 covergroup bin 기준 100%</li>
+<li>모든 bug 부재 또는 specification 전체 검증을 의미하지 않음</li>
+<li>Coverage model의 적절성과 assertion·scoreboard 결과를 함께 제시</li>
+</ul>
+</li>
+</ol>
+<h3 id="프로젝트-7-stm32-mini-elevator">프로젝트 7. STM32 Mini Elevator<a class="heading-link" href="#프로젝트-7-stm32-mini-elevator" aria-label="이 절 링크">#</a></h3>
+<h4 id="30초-모범답안-7">30초 모범답안<a class="heading-link" href="#30초-모범답안-7" aria-label="이 절 링크">#</a></h4>
+<blockquote>
+<p>STM32F103으로 3층 엘리베이터 모형의 외부·내부 요청, LED, 4상 step motor와 7-segment를 통합한 팀 프로젝트입니다. 팀장으로서 모터 제어와 방향 우선 scheduling, 전체 시스템 통합을 담당했습니다. 요청을 층·방향별 배열에 저장하고 이동 방향과 같은 요청을 먼저 처리하는 SCAN 유사 방식으로 다음 목적지를 결정했습니다. TIM2 counter로 motor step timing을 만들고 이동 중에도 버튼을 읽었습니다. 다만 현재 층은 step count 기반 open-loop이므로 실제 제품이라면 층 센서와 non-blocking debounce를 추가하겠습니다.</p>
+</blockquote>
+<h4 id="답변-키워드-7">답변 키워드<a class="heading-link" href="#답변-키워드-7" aria-label="이 절 링크">#</a></h4>
+<ol>
+<li><strong>전체 구조</strong><ul>
+<li>Hall button·car button → request state array</li>
+<li>Scheduler → target floor·direction</li>
+<li>Step motor sequence</li>
+<li>Total step → current floor</li>
+<li>LED·7-segment 표시</li>
+</ul>
+</li>
+<li><strong>Scheduling</strong><ul>
+<li>상승 중: 위쪽 UP·내부 요청 우선</li>
+<li>하강 중: 아래쪽 DOWN·내부 요청 우선</li>
+<li>같은 방향 요청 종료 후 반대 방향 회수</li>
+<li>정지 시 가장 가까운 요청, tie rule 적용</li>
+</ul>
+</li>
+<li><strong>상태 관리</strong><ul>
+<li><code>upButton[]</code>, <code>downButton[]</code>, <code>fButton[]</code></li>
+<li><code>currentFloor</code>, <code>targetFloor</code>, <code>direction</code>, <code>totalSteps</code></li>
+<li>도착 시 방향과 층에 맞는 request clear</li>
+</ul>
+</li>
+<li><strong>Debouncing</strong><ul>
+<li>현재: <code>HAL_Delay(100)</code> + release wait의 blocking 방식</li>
+<li>장점: 단순하고 데모에서 확실</li>
+<li>한계: CPU blocking·새 event latency</li>
+<li>개선: timer sampling·state machine·interrupt+timestamp</li>
+</ul>
+</li>
+<li><strong>Motor 제어</strong><ul>
+<li>4상 sequence를 정·역방향으로 적용</li>
+<li>TIM2 counter로 step delay</li>
+<li>마지막 구간 delay를 늘려 단순 감속</li>
+<li>MCU GPIO로 motor를 직접 구동하지 않고 전류·역기전력 대응 driver 필요</li>
+</ul>
+</li>
+<li><strong>이동 중 입력</strong><ul>
+<li>Motor loop 중 <code>input_button()</code> 반복 호출</li>
+<li>정지 상태에서만 입력받는 구조보다 응답성 개선</li>
+<li>Blocking debounce가 motor timing을 흔들 가능성은 개선점</li>
+</ul>
+</li>
+<li><strong>배선·납땜 debug</strong><ul>
+<li>전원·GND·pin map 확인</li>
+<li>Motor phase order와 connector continuity</li>
+<li>GPIO를 한 채널씩 toggle해 output 확인</li>
+<li>정상/불량 channel swap</li>
+</ul>
+</li>
+<li><strong>한계·개선</strong><ul>
+<li>Step loss 누적 시 층 오차</li>
+<li>층 센서·limit switch로 closed-loop 보정</li>
+<li>Request queue·non-blocking scheduler</li>
+<li>Motor current limit·fault feedback</li>
+</ul>
+</li>
+</ol>
+<h3 id="프로젝트-8-sic-xe-assembler-simulator">프로젝트 8. SIC/XE Assembler &amp; Simulator<a class="heading-link" href="#프로젝트-8-sic-xe-assembler-simulator" aria-label="이 절 링크">#</a></h3>
+<h4 id="30초-모범답안-8">30초 모범답안<a class="heading-link" href="#30초-모범답안-8" aria-label="이 절 링크">#</a></h4>
+<blockquote>
+<p>SIC/XE 교육용 architecture를 대상으로 two-pass assembler, linking loader와 instruction simulator를 구현했습니다. Pass 1에서 LOCCTR로 주소를 계산하고 symbol table을 만든 뒤, Pass 2에서 addressing mode와 instruction format에 따라 object code와 relocation record를 생성했습니다. Loader는 ESTAB으로 external symbol을 연결하고 modification record를 반영했으며, simulator는 register·memory와 fetch–decode–execute를 모델링했습니다. 이를 통해 source가 object code가 되고 memory에 배치돼 실행되는 전체 software toolchain을 이해했습니다.</p>
+</blockquote>
+<h4 id="답변-키워드-8">답변 키워드<a class="heading-link" href="#답변-키워드-8" aria-label="이 절 링크">#</a></h4>
+<ol>
+<li><strong>Two-pass가 필요한 이유</strong><ul>
+<li>앞에서 참조하지만 뒤에서 정의되는 forward reference</li>
+<li>Pass 1에서 symbol address 확정</li>
+<li>Pass 2에서 object code와 displacement 계산</li>
+</ul>
+</li>
+<li><strong>Pass 1</strong><ul>
+<li>Source parsing</li>
+<li>LOCCTR</li>
+<li>Symbol/literal table</li>
+<li>Program block·control section 정보</li>
+<li>Duplicate symbol·invalid opcode error</li>
+</ul>
+</li>
+<li><strong>Pass 2</strong><ul>
+<li>Opcode·format 1~4</li>
+<li>n/i, x/b/p/e addressing bit</li>
+<li>PC-relative·base-relative displacement</li>
+<li>Object code·text/modification record</li>
+</ul>
+</li>
+<li><strong>Object record</strong><ul>
+<li>H: program name·start·length</li>
+<li>T: 실제 object bytes</li>
+<li>D: external definition</li>
+<li>R: external reference</li>
+<li>M: relocation·external symbol 보정</li>
+<li>E: entry point</li>
+</ul>
+</li>
+<li><strong>Linking loader</strong><ul>
+<li>Pass 1: control section address와 ESTAB 구성</li>
+<li>Pass 2: text load, modification 적용</li>
+<li>External reference를 실제 absolute address로 해석</li>
+</ul>
+</li>
+<li><strong>Simulator</strong><ul>
+<li>PC로 instruction fetch</li>
+<li>Opcode/format/addressing decode</li>
+<li>Effective address 계산</li>
+<li>Register·memory·condition code update</li>
+</ul>
+</li>
+<li><strong>검증</strong><ul>
+<li>제공 sample의 object file 대조</li>
+<li>Symbol/ESTAB/record 출력 확인</li>
+<li>Instruction step 실행과 register·memory state 추적</li>
+<li>Error input과 boundary 확인</li>
+</ul>
+</li>
+<li><strong>HW 프로젝트와 연결</strong><ul>
+<li>Instruction encoding·PC·register·memory 이해</li>
+<li>Linker script·relocation·bootloader 이해 기반</li>
+<li>RISC-V ROM/RAM application flow를 구성할 때 도움</li>
+</ul>
+</li>
+</ol>
+<h3 id="프로젝트-9-arm-assembly-최적화">프로젝트 9. ARM Assembly 최적화<a class="heading-link" href="#프로젝트-9-arm-assembly-최적화" aria-label="이 절 링크">#</a></h3>
+<h4 id="30초-모범답안-9">30초 모범답안<a class="heading-link" href="#30초-모범답안-9" aria-label="이 절 링크">#</a></h4>
+<blockquote>
+<p>ARM Cortex-M 환경에서 32-bit RGBA image의 red pixel count, grayscale와 negative filter kernel을 C에서 assembly로 옮기고 최적화한 프로젝트입니다. Memory access와 branch overhead를 줄이기 위해 register caching, loop unrolling, LDMIA/STMIA block transfer를 적용했습니다. Keil simulator에서 동일 입력과 결과를 확인하고 cycle/time을 비교했으며, kernel별로 약 1.5배에서 최대 11.3배의 개선을 확인했습니다. 단순히 instruction 수를 줄이기보다 memory access pattern과 loop overhead가 성능에 미치는 영향을 배운 프로젝트입니다.</p>
+</blockquote>
+<h4 id="답변-키워드-9">답변 키워드<a class="heading-link" href="#답변-키워드-9" aria-label="이 절 링크">#</a></h4>
+<ol>
+<li><strong>RGBA memory layout</strong><ul>
+<li>한 pixel 4 byte</li>
+<li>Channel byte order는 image format과 endian에 따라 확인</li>
+<li>Pointer 증가량·load word에서 channel 추출 위치를 golden C와 대조</li>
+</ul>
+</li>
+<li><strong>Register caching</strong><ul>
+<li>Loop마다 memory에서 다시 읽는 값 최소화</li>
+<li>Pointer·end address·constant·accumulator를 register에 유지</li>
+<li>Register pressure와 spill trade-off</li>
+</ul>
+</li>
+<li><strong>LDMIA/STMIA</strong><ul>
+<li>여러 register를 연속 memory에서 한 instruction 계열로 load/store</li>
+<li><code>IA</code>: transfer 후 address 증가</li>
+<li>연속 pixel block 처리와 pointer update 단순화</li>
+</ul>
+</li>
+<li><strong>Loop unrolling</strong><ul>
+<li>한 iteration에서 여러 pixel 처리</li>
+<li>Branch·compare·pointer-update 횟수 감소</li>
+<li>Code size·I-cache·remainder 처리 trade-off</li>
+</ul>
+</li>
+<li><strong>Negative와 MVN</strong><ul>
+<li>MVN은 operand의 bitwise NOT</li>
+<li>Channel bit를 반전할 때 alpha까지 바뀌지 않도록 mask·packing 확인</li>
+</ul>
+</li>
+<li><strong>Grayscale</strong><ul>
+<li>R/G/B weighted sum</li>
+<li>Floating point 대신 integer multiply·shift로 근사 가능</li>
+<li>Overflow와 rounding, alpha 보존</li>
+</ul>
+</li>
+<li><strong>Calling convention</strong><ul>
+<li>초기 인수는 <code>r0–r3</code>, return은 <code>r0</code></li>
+<li><code>r4–r11</code> callee-saved</li>
+<li>Stack alignment·LR 보존</li>
+<li>실제 사용 ABI와 함수 prologue/epilogue 확인</li>
+</ul>
+</li>
+<li><strong>Memory overlap</strong><ul>
+<li>Source와 destination이 겹치면 앞에서부터 쓸 때 아직 읽지 않은 source를 덮을 수 있음</li>
+<li>Overlap 방향 확인 후 역방향 처리 또는 별도 buffer</li>
+</ul>
+</li>
+<li><strong>검증·성능 수치</strong><ul>
+<li>동일 input/output memory 비교</li>
+<li>Keil simulator의 동일 조건 cycle/time 측정</li>
+<li>Red count 4.2×, grayscale 1.5×, negative 11.3×</li>
+<li>실제 board absolute 성능으로 확대 해석하지 않고 simulator 측정 조건 명시</li>
+</ul>
+</li>
+</ol>
+<h3 id="9개-프로젝트-공통-마무리-문장">9개 프로젝트 공통 마무리 문장<a class="heading-link" href="#9개-프로젝트-공통-마무리-문장" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>“구현 기능만 말하지 않고 왜 그 구조를 골랐는지와 검증 방법까지 설명하겠습니다.”</li>
+<li>“현재 구현 범위와 표준 전체 지원 범위를 구분하겠습니다.”</li>
+<li>“다시 설계한다면 interface contract, buffering·CDC, assertion과 자동 비교를 먼저 보강하겠습니다.”</li>
+<li>“정확한 수치를 기억하지 못하면 추측하지 않고 RTL·report에서 확인할 항목과 계산 원리를 설명하겠습니다.”</li>
+</ul>
+<hr>
 </article></div>
   </main>
   <button class="back-to-top" type="button" data-back-to-top aria-label="맨 위로">↑</button>
