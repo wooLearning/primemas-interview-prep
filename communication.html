@@ -1,0 +1,935 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="직렬 통신을 전기적 연결, transaction, RTL, 검증과 보드 디버깅 순서로 정리합니다.">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/styles.css">
+  <title>통신 시스템 · 프라임마스 면접 준비</title>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">Interview Notes</a>
+    <button class="menu-button" type="button" data-menu-button aria-label="메뉴 열기" aria-expanded="false">메뉴</button>
+    <nav class="desktop-nav" data-nav aria-label="주요 메뉴"><a href="index.html">홈</a><a href="company-role.html">회사·직무</a><a href="portfolio.html">포트폴리오</a><a href="board-validation.html">보드·양산</a><a href="interfaces.html">인터페이스</a><a href="communication.html" aria-current="page">통신</a><a href="riscv-plic.html">RISC-V</a><a href="uvm-dv.html">UVM·DV</a><a href="practice.html">실전 답변</a></nav>
+  </header>
+  <main class="page-shell">
+    <section class="page-hero">
+      <p class="eyebrow">UART · SPI · I2C</p>
+      <h1>통신 시스템</h1>
+      <p class="lede">직렬 통신을 전기적 연결, transaction, RTL, 검증과 보드 디버깅 순서로 정리합니다.</p>
+    </section>
+    <div class="article-layout"><aside class="page-toc" aria-label="페이지 목차"><strong>이 페이지</strong><a href="#0-이-프로젝트를-정확히-설명하기">0. 이 프로젝트를 정확히 설명하기</a><a href="#1-30초-프로젝트-답변">1. 30초 프로젝트 답변</a><a href="#2-uart-spi-i2c-비교">2. UART·SPI·I2C 비교</a><a href="#3-실제-spi-mode-0-master-rtl">3. 실제 SPI Mode 0 Master RTL</a><a href="#4-uart-보강">4. UART 보강</a><a href="#5-spi-보강">5. SPI 보강</a><a href="#6-i2c-핵심-transaction">6. I2C 핵심 transaction</a><a href="#7-open-drain을-정확히-이해하기">7. Open-drain을 정확히 이해하기</a><a href="#8-pull-up-저항-계산과-보드-설계">8. Pull-up 저항 계산과 보드 설계</a><a href="#9-fpga-rtl에서-i2c-inout-구현">9. FPGA/RTL에서 I2C inout 구현</a><a href="#10-i2c-testbench에서-open-drain-모델링">10. I2C Testbench에서 open-drain 모델링</a><a href="#11-clock-stretching-arbitration-bus-recovery">11. Clock stretching·arbitration·bus recovery</a><a href="#12-i2c-보드-디버깅-순서">12. I2C 보드 디버깅 순서</a><a href="#13-예상-질문과-모범답안-키워드">13. 예상 질문과 모범답안 키워드</a><a href="#14-면접-직전-암기-카드">14. 면접 직전 암기 카드</a></aside><article class="prose"><hr>
+<h2 id="0-이-프로젝트를-정확히-설명하기">0. 이 프로젝트를 정확히 설명하기<a class="heading-link" href="#0-이-프로젝트를-정확히-설명하기" aria-label="이 절 링크">#</a></h2>
+<h3 id="한-줄-정의">한 줄 정의<a class="heading-link" href="#한-줄-정의" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>UART·I2C·SPI의 연결 구조와 transaction을 정리하고, 그중 SPI Mode 0 master를 FSM RTL과 self-checking testbench로 구현한 통신 프로토콜 학습 프로젝트</li>
+</ul>
+<h3 id="실제-결과물-범위">실제 결과물 범위<a class="heading-link" href="#실제-결과물-범위" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>통신 학습 허브<ul>
+<li><code>communiactionsystem.html</code></li>
+<li>UART·I2C·SPI를 선택 기준과 용도 중심으로 비교</li>
+</ul>
+</li>
+<li>UART 심화 문서<ul>
+<li><code>uart.html</code></li>
+<li>8-N-1, baud rate, sampling, error와 buffering</li>
+</ul>
+</li>
+<li>I2C 심화 문서<ul>
+<li><code>i2c.html</code></li>
+<li>Open-drain, pull-up, transaction, ACK/NACK, repeated START, arbitration, stretching, bus clear</li>
+</ul>
+</li>
+<li>SPI 심화 문서<ul>
+<li><code>spi.html</code></li>
+<li>Bus topology, CPOL/CPHA 4 mode, CS timing, 24-bit transaction</li>
+</ul>
+</li>
+<li>실제 synthesizable RTL<ul>
+<li><code>rtl/spi_master_fsm.sv</code></li>
+<li>SPI Mode 0 master</li>
+</ul>
+</li>
+<li>Testbench<ul>
+<li><code>tb/tb_spi_master_fsm.sv</code></li>
+<li>24-bit MOSI/MISO, CS 유지, clock edge count 확인</li>
+</ul>
+</li>
+</ul>
+<h3 id="과장하면-안-되는-표현">과장하면 안 되는 표현<a class="heading-link" href="#과장하면-안-되는-표현" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>“UART·SPI·I2C controller RTL 전체를 구현했다.”</li>
+<li>“Multi-protocol communication SoC를 완성했다.”</li>
+<li>“I2C multi-controller와 clock stretching을 RTL로 검증했다.”</li>
+</ul>
+<h3 id="안전한-표현">안전한 표현<a class="heading-link" href="#안전한-표현" aria-label="이 절 링크">#</a></h3>
+<blockquote>
+<p>세 프로토콜의 전기적 구조와 transaction을 비교 학습하고 문서화했습니다. 실제 RTL 구현은 SPI Mode 0 master까지 진행했으며, UART와 I2C는 protocol과 보드 설계 관점의 학습 자료입니다. I2C를 RTL로 확장한다면 open-drain I/O와 clock stretching·arbitration을 위해 출력 enable과 실제 pin 값을 분리해 구현해야 한다는 점까지 정리했습니다.</p>
+</blockquote>
+<hr>
+<h2 id="1-30초-프로젝트-답변">1. 30초 프로젝트 답변<a class="heading-link" href="#1-30초-프로젝트-답변" aria-label="이 절 링크">#</a></h2>
+<blockquote>
+<p>UART·I2C·SPI를 연결 구조, transaction과 사용 상황에 따라 비교한 통신 시스템 학습 프로젝트입니다. UART는 비동기 1:1 통신, I2C는 open-drain 기반의 주소형 공유 버스, SPI는 CS 기반 고속 동기 통신으로 정리했습니다. 실제 RTL은 parameterized SPI Mode 0 master를 IDLE–LOAD–TRANSFER–FINISH FSM으로 구현해 MSB-first 송수신과 CS 유지, clock division을 다뤘습니다. I2C는 아직 RTL 구현 전이지만, pull-up 저항과 bus capacitance, ACK/NACK, repeated START, clock stretching과 stuck-bus recovery까지 보드 관점으로 학습했습니다.</p>
+</blockquote>
+<h3 id="1분-확장-답변-키워드">1분 확장 답변 키워드<a class="heading-link" href="#1분-확장-답변-키워드" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>비교 기준<ul>
+<li>Clock 유무</li>
+<li>Full/half duplex</li>
+<li>장치 선택 방법</li>
+<li>Pin 수</li>
+<li>속도</li>
+<li>Electrical driver 구조</li>
+</ul>
+</li>
+<li>SPI RTL<ul>
+<li>CPOL=0, CPHA=0</li>
+<li>MSB first</li>
+<li>Full duplex</li>
+<li>Frame 전체 CS Low</li>
+<li>Parameterized data width·clock divider</li>
+</ul>
+</li>
+<li>I2C 심화<ul>
+<li>Open-drain wired-AND</li>
+<li>External pull-up</li>
+<li>Address+R/W</li>
+<li>9번째 clock ACK/NACK</li>
+<li>SDA/SCL 모두 drive-low 또는 release</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="2-uart-spi-i2c-비교">2. UART·SPI·I2C 비교<a class="heading-link" href="#2-uart-spi-i2c-비교" aria-label="이 절 링크">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>구분</th>
+<th>UART</th>
+<th>SPI</th>
+<th>I2C</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Clock</td>
+<td>별도 clock 없음</td>
+<td>Controller가 SCLK 생성</td>
+<td>Controller가 SCL 생성</td>
+</tr>
+<tr>
+<td>기본 선</td>
+<td>TX, RX, GND</td>
+<td>SCLK, MOSI, MISO, CS</td>
+<td>SCL, SDA, GND</td>
+</tr>
+<tr>
+<td>Duplex</td>
+<td>Full duplex 가능</td>
+<td>Full duplex</td>
+<td>Half duplex 성격의 공유 SDA</td>
+</tr>
+<tr>
+<td>장치 선택</td>
+<td>Point-to-point, 상위 protocol 필요</td>
+<td>장치별 CS</td>
+<td>Address</td>
+</tr>
+<tr>
+<td>Driver</td>
+<td>일반적으로 push-pull TX</td>
+<td>일반적으로 push-pull</td>
+<td>Open-drain/open-collector</td>
+</tr>
+<tr>
+<td>장점</td>
+<td>단순, console/debug 적합</td>
+<td>빠르고 protocol overhead가 작음</td>
+<td>적은 pin으로 여러 장치 연결</td>
+</tr>
+<tr>
+<td>주의</td>
+<td>Baud mismatch·framing error</td>
+<td>Mode·CS·MISO contention</td>
+<td>Pull-up·rise time·ACK·stuck bus</td>
+</tr>
+</tbody></table></div>
+<h3 id="선택-기준-답변">선택 기준 답변<a class="heading-link" href="#선택-기준-답변" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>UART<ul>
+<li>Debug console</li>
+<li>GPS·BLE·AT command module</li>
+<li>두 장치 간 단순 byte stream</li>
+</ul>
+</li>
+<li>SPI<ul>
+<li>Display·ADC·DAC·Flash처럼 높은 throughput 필요</li>
+<li>장치별 고정 frame과 timing을 data sheet로 정의</li>
+</ul>
+</li>
+<li>I2C<ul>
+<li>Sensor·EEPROM·RTC·PMIC 등 저속 register device 다수</li>
+<li>Pin 수가 제한된 board</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="3-실제-spi-mode-0-master-rtl">3. 실제 SPI Mode 0 Master RTL<a class="heading-link" href="#3-실제-spi-mode-0-master-rtl" aria-label="이 절 링크">#</a></h2>
+<h3 id="interface와-parameter">Interface와 parameter<a class="heading-link" href="#interface와-parameter" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li><code>P_DATA_WIDTH</code><ul>
+<li>기본 24-bit frame</li>
+<li>현재 shift expression을 고려하면 실질적으로 2 이상을 전제로 함</li>
+</ul>
+</li>
+<li><code>P_CLK_DIV</code><ul>
+<li>System clock을 나누어 SCLK half-period 생성</li>
+<li>1 이상의 값 전제</li>
+</ul>
+</li>
+<li>Input<ul>
+<li><code>iStart</code>, <code>iTxData</code>, <code>iMiso</code></li>
+</ul>
+</li>
+<li>Output<ul>
+<li><code>oBusy</code>, <code>oDone</code>, <code>oCsN</code>, <code>oSclk</code>, <code>oMosi</code>, <code>oRxData</code></li>
+</ul>
+</li>
+</ul>
+<h3 id="fsm">FSM<a class="heading-link" href="#fsm" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">IDLE
+→ LOAD
+→ TRANSFER
+→ FINISH
+→ IDLE
+</code></pre>
+<ul>
+<li>IDLE<ul>
+<li>CS=1, SCLK=0</li>
+<li>Start를 받으면 TX data latch, 첫 MOSI bit 준비</li>
+</ul>
+</li>
+<li>LOAD<ul>
+<li>CS를 Low로 내려 frame 시작</li>
+</ul>
+</li>
+<li>TRANSFER<ul>
+<li>Clock divider마다 SCLK toggle</li>
+<li>Rising edge에서 MISO sample</li>
+<li>Falling edge에서 다음 MOSI bit 준비</li>
+</ul>
+</li>
+<li>FINISH<ul>
+<li>CS High</li>
+<li>RX shift register를 output에 전달</li>
+<li>Done 1-cycle pulse</li>
+</ul>
+</li>
+</ul>
+<h3 id="mode-0-설명">Mode 0 설명<a class="heading-link" href="#mode-0-설명" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>CPOL=0<ul>
+<li>SCLK idle Low</li>
+</ul>
+</li>
+<li>CPHA=0<ul>
+<li>첫 leading edge인 Rising에서 sample</li>
+<li>Falling에서 다음 data setup</li>
+</ul>
+</li>
+<li>MOSI first bit는 첫 Rising edge 전에 미리 안정화</li>
+<li>CS는 24-bit frame 전체에서 Low 유지</li>
+</ul>
+<h3 id="full-duplex">Full-duplex<a class="heading-link" href="#full-duplex" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>같은 SCLK마다<ul>
+<li>Controller → peripheral: MOSI 1-bit</li>
+<li>Peripheral → controller: MISO 1-bit</li>
+</ul>
+</li>
+<li>Write command을 보내는 중에도 MISO에서 status·read data가 돌아올 수 있음</li>
+</ul>
+<h3 id="현재-검증-상태-주의">현재 검증 상태 주의<a class="heading-link" href="#현재-검증-상태-주의" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>XSim에서 source compile과 elaboration은 성공</li>
+<li>저장된 testbench를 재실행하면 현재 <code>MOSI sampled more than 24 bits</code> fatal 발생</li>
+<li>따라서 현재 상태를 simulation PASS라고 말하지 않음</li>
+<li>확인 우선순위<ol>
+<li>마지막 trailing edge에서 TRANSFER→FINISH 전환 시점</li>
+<li>마지막 bit 이후 추가 SCLK rising edge 발생 여부</li>
+<li><code>oDone</code>, <code>oCsN</code>, edge counter 사이 simulator event ordering</li>
+<li>Testbench의 blocking/nonblocking assignment와 start pulse race</li>
+</ol>
+</li>
+<li>수정 후 반드시 확인할 항목<ul>
+<li>Rising/falling edge 각각 정확히 data width회</li>
+<li>Frame 중 CS가 한 번도 High가 되지 않음</li>
+<li>RX/MOSI data 일치</li>
+<li>Done 1-cycle</li>
+<li>Reset-mid-transfer·start-while-busy·back-to-back frame</li>
+</ul>
+</li>
+</ul>
+<h3 id="현재-rtl-한계와-개선">현재 RTL 한계와 개선<a class="heading-link" href="#현재-rtl-한계와-개선" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Mode 0만 지원<ul>
+<li>CPOL/CPHA parameter 추가 가능</li>
+</ul>
+</li>
+<li>한 번에 한 frame<ul>
+<li>TX/RX FIFO로 연속 transaction buffering</li>
+</ul>
+</li>
+<li>한 개 CS<ul>
+<li>Slave-select index와 CS vector 추가</li>
+</ul>
+</li>
+<li>Start while busy<ul>
+<li>현재 무시됨</li>
+<li>Busy error 또는 request queue 정책 정의</li>
+</ul>
+</li>
+<li>Abort<ul>
+<li>Reset 외 frame 중단·timeout 정책 없음</li>
+</ul>
+</li>
+<li>CDC<ul>
+<li>현재 단일 clock에서 SCLK를 register로 생성</li>
+<li>다른 domain request라면 handshake/FIFO 필요</li>
+</ul>
+</li>
+<li>MISO bus<ul>
+<li>여러 peripheral 연결 시 비선택 peripheral이 High-Z인지 확인</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="4-uart-보강">4. UART 보강<a class="heading-link" href="#4-uart-보강" aria-label="이 절 링크">#</a></h2>
+<h3 id="기본-frame">기본 frame<a class="heading-link" href="#기본-frame" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">Idle High → Start Low → Data LSB first → Optional parity → Stop High
+</code></pre>
+<ul>
+<li>8-N-1<ul>
+<li>Data 8-bit</li>
+<li>No parity</li>
+<li>Stop 1-bit</li>
+</ul>
+</li>
+<li>별도 clock이 없어 양쪽 baud rate가 맞아야 함</li>
+<li>Receiver는 start edge를 찾고 bit 중앙을 sample</li>
+</ul>
+<h3 id="oversampling">Oversampling<a class="heading-link" href="#oversampling" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>일반적으로 baud보다 빠른 internal clock으로 RX 관찰</li>
+<li>Start bit의 가운데를 찾고 이후 bit period마다 sample</li>
+<li>8×·16× oversampling 예시</li>
+<li>여러 sample의 majority voting을 사용할 수도 있음</li>
+<li>Clock mismatch가 frame 뒤로 갈수록 누적되므로 stop bit 안에서 timing margin 유지 필요</li>
+</ul>
+<h3 id="error">Error<a class="heading-link" href="#error" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Framing error<ul>
+<li>Stop bit 위치에서 Low 감지</li>
+</ul>
+</li>
+<li>Parity error<ul>
+<li>약속된 parity와 불일치</li>
+</ul>
+</li>
+<li>Overrun<ul>
+<li>이전 byte를 software가 읽기 전에 다음 byte 도착</li>
+</ul>
+</li>
+<li>Break<ul>
+<li>Line이 frame보다 길게 Low</li>
+</ul>
+</li>
+</ul>
+<h3 id="실무-buffer">실무 buffer<a class="heading-link" href="#실무-buffer" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>짧고 느린 명령<ul>
+<li>Interrupt RX</li>
+</ul>
+</li>
+<li>연속 stream<ul>
+<li>DMA + circular/ring buffer</li>
+</ul>
+</li>
+<li>상위 packet<ul>
+<li>Header</li>
+<li>Length</li>
+<li>Payload</li>
+<li>CRC/checksum</li>
+<li>Timeout·retry</li>
+</ul>
+</li>
+</ul>
+<h3 id="전기적-주의">전기적 주의<a class="heading-link" href="#전기적-주의" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>MCU UART pin은 보통 CMOS/TTL logic level</li>
+<li>RS-232 voltage level과 직접 연결하지 않음</li>
+<li>3.3 V·5 V level compatibility 확인</li>
+<li>TX–RX 교차 연결과 common GND 확인</li>
+</ul>
+<hr>
+<h2 id="5-spi-보강">5. SPI 보강<a class="heading-link" href="#5-spi-보강" aria-label="이 절 링크">#</a></h2>
+<h3 id="cpol-cpha-4-mode">CPOL·CPHA 4 mode<a class="heading-link" href="#cpol-cpha-4-mode" aria-label="이 절 링크">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mode</th>
+<th align="right">CPOL</th>
+<th align="right">CPHA</th>
+<th>Idle</th>
+<th>Sample</th>
+<th>Setup/Shift</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td>Low</td>
+<td>Rising</td>
+<td>Falling</td>
+</tr>
+<tr>
+<td>1</td>
+<td align="right">0</td>
+<td align="right">1</td>
+<td>Low</td>
+<td>Falling</td>
+<td>Rising</td>
+</tr>
+<tr>
+<td>2</td>
+<td align="right">1</td>
+<td align="right">0</td>
+<td>High</td>
+<td>Falling</td>
+<td>Rising</td>
+</tr>
+<tr>
+<td>3</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td>High</td>
+<td>Rising</td>
+<td>Falling</td>
+</tr>
+</tbody></table></div>
+<h3 id="data-sheet-확인-순서">Data sheet 확인 순서<a class="heading-link" href="#data-sheet-확인-순서" aria-label="이 절 링크">#</a></h3>
+<ol>
+<li>SCLK idle level</li>
+<li>Sample edge</li>
+<li>MSB/LSB first</li>
+<li>Frame length</li>
+<li>CS setup·hold·inter-frame time</li>
+<li>Maximum SCLK</li>
+<li>MISO valid time</li>
+</ol>
+<h3 id="multi-peripheral">Multi-peripheral<a class="heading-link" href="#multi-peripheral" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>SCLK·MOSI·MISO 공유</li>
+<li>CS는 장치별 분리</li>
+<li>비선택 peripheral의 MISO는 High-Z</li>
+<li>서로 다른 mode의 장치를 전환할 때 controller register도 다시 설정</li>
+</ul>
+<h3 id="보드-debug">보드 debug<a class="heading-link" href="#보드-debug" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>CS가 frame 전체에서 유지되는지</li>
+<li>첫 MOSI bit가 sample edge 전에 setup되는지</li>
+<li>Mode 불일치로 bit가 한 칸 밀리지 않는지</li>
+<li>SCLK overshoot·ringing</li>
+<li>긴 trace에서 source series resistor 필요 여부</li>
+</ul>
+<hr>
+<h2 id="6-i2c-핵심-transaction">6. I2C 핵심 transaction<a class="heading-link" href="#6-i2c-핵심-transaction" aria-label="이 절 링크">#</a></h2>
+<h3 id="기본-연결">기본 연결<a class="heading-link" href="#기본-연결" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">VDD ─ Rp ─ SDA ─ Controller/Target open-drain pins
+VDD ─ Rp ─ SCL ─ Controller/Target open-drain pins
+</code></pre>
+<ul>
+<li>SCL과 SDA를 여러 장치가 공유</li>
+<li>두 line 모두 pull-up 필요</li>
+<li>아무도 Low로 당기지 않으면 idle High</li>
+<li>한 장치라도 Low로 당기면 bus Low</li>
+</ul>
+<h3 id="start-stop">START·STOP<a class="heading-link" href="#start-stop" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>START<ul>
+<li>SCL High인 동안 SDA High→Low</li>
+</ul>
+</li>
+<li>STOP<ul>
+<li>SCL High인 동안 SDA Low→High</li>
+</ul>
+</li>
+<li>일반 data bit<ul>
+<li>SCL High 동안 SDA stable</li>
+<li>SDA 변경은 원칙적으로 SCL Low 동안</li>
+</ul>
+</li>
+</ul>
+<h3 id="address">Address<a class="heading-link" href="#address" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>일반적으로 7-bit address + 1-bit R/W</li>
+<li>첫 byte<ul>
+<li><code>[A6:A0, R/W]</code></li>
+</ul>
+</li>
+<li>7-bit address 0x48<ul>
+<li>Write byte 0x90</li>
+<li>Read byte 0x91</li>
+</ul>
+</li>
+<li>Data sheet가 7-bit address인지 이미 shift된 8-bit 값인지 구분</li>
+</ul>
+<h3 id="ack-nack">ACK·NACK<a class="heading-link" href="#ack-nack" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Byte 8-bit 전송 후 9번째 clock</li>
+<li>Transmitter는 SDA release</li>
+<li>Receiver가 SDA Low로 당기면 ACK</li>
+<li>Receiver가 release해 High이면 NACK</li>
+<li>Read 마지막 byte<ul>
+<li>Controller가 NACK를 보내 “더 이상 받지 않음” 표시</li>
+<li>이후 STOP 또는 repeated START</li>
+</ul>
+</li>
+</ul>
+<h3 id="register-read">Register read<a class="heading-link" href="#register-read" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">S
+→ Address(W) + ACK
+→ Register Address + ACK
+→ Sr
+→ Address(R) + ACK
+→ Data + NACK
+→ P
+</code></pre>
+<ul>
+<li>첫 write는 target 내부 register pointer 설정</li>
+<li>Repeated START는 bus ownership을 놓지 않고 read로 방향 전환</li>
+</ul>
+<hr>
+<h2 id="7-open-drain을-정확히-이해하기">7. Open-drain을 정확히 이해하기<a class="heading-link" href="#7-open-drain을-정확히-이해하기" aria-label="이 절 링크">#</a></h2>
+<h3 id="push-pull과-차이">Push-pull과 차이<a class="heading-link" href="#push-pull과-차이" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Push-pull output<ul>
+<li>Pull-up transistor가 High를 능동 구동</li>
+<li>Pull-down transistor가 Low를 능동 구동</li>
+</ul>
+</li>
+<li>Open-drain output<ul>
+<li>Pull-down transistor만 사용</li>
+<li>Low만 능동 구동</li>
+<li>High를 보내려면 output을 High-Z로 release</li>
+<li>External pull-up이 line을 High로 올림</li>
+</ul>
+</li>
+</ul>
+<h3 id="i2c가-push-pull이-아닌-이유">I2C가 push-pull이 아닌 이유<a class="heading-link" href="#i2c가-push-pull이-아닌-이유" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>여러 장치가 같은 wire를 공유</li>
+<li>한 장치가 High, 다른 장치가 Low를 push-pull로 동시에 구동하면 큰 shoot-through current와 contention 발생</li>
+<li>Open-drain에서는<ul>
+<li>모든 장치 release → High</li>
+<li>하나 이상 drive Low → Low</li>
+</ul>
+</li>
+<li>이를 wired-AND로 해석<ul>
+<li>Positive logic 기준 bus는 모든 장치가 1을 허용해야 1</li>
+</ul>
+</li>
+</ul>
+<h3 id="논리-1은-high를-출력-하는-것이-아님">논리 1은 “High를 출력”하는 것이 아님<a class="heading-link" href="#논리-1은-high를-출력-하는-것이-아님" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Open-drain에서 bit 1<ul>
+<li>Output driver off</li>
+<li>High-Z</li>
+<li>Pull-up이 High 형성</li>
+</ul>
+</li>
+<li>Bit 0<ul>
+<li>NMOS on</li>
+<li>Line을 GND로 sink</li>
+</ul>
+</li>
+<li>이 차이를 모르면 RTL에서 <code>1&#39;b1</code>을 직접 drive하는 오류 발생</li>
+</ul>
+<h3 id="왜-scl도-open-drain인가">왜 SCL도 open-drain인가<a class="heading-link" href="#왜-scl도-open-drain인가" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Target clock stretching<ul>
+<li>Controller가 SCL을 release해도 target이 Low로 유지 가능</li>
+</ul>
+</li>
+<li>Multi-controller clock synchronization</li>
+<li>Controller는 자신이 SCL을 High로 “구동했다”고 생각하면 안 되고, release한 뒤 실제 pin이 High가 되었는지 확인</li>
+</ul>
+<hr>
+<h2 id="8-pull-up-저항-계산과-보드-설계">8. Pull-up 저항 계산과 보드 설계<a class="heading-link" href="#8-pull-up-저항-계산과-보드-설계" aria-label="이 절 링크">#</a></h2>
+<h3 id="저항이-너무-작은-경우">저항이 너무 작은 경우<a class="heading-link" href="#저항이-너무-작은-경우" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Low sink current 증가</li>
+<li>Device의 IOL 한계 초과 가능</li>
+<li>VOL이 규격보다 높아질 수 있음</li>
+<li>정적 소비전력 증가</li>
+</ul>
+<h3 id="저항이-너무-큰-경우">저항이 너무 큰 경우<a class="heading-link" href="#저항이-너무-큰-경우" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Bus capacitance 충전이 느림</li>
+<li>Rise time 증가</li>
+<li>High level 도달 전에 다음 clock/data 시작</li>
+<li>고속 mode에서 setup/hold margin 감소</li>
+</ul>
+<h3 id="계산-범위">계산 범위<a class="heading-link" href="#계산-범위" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">Rp(min) = (VDD - VOL(max)) / IOL(max)
+
+Rp(max) = tr(max) / (0.8473 × Cbus)
+</code></pre>
+<ul>
+<li><code>Rp(min)</code><ul>
+<li>Low를 구동할 때 device가 감당할 수 있는 sink current로 제한</li>
+</ul>
+</li>
+<li><code>Rp(max)</code><ul>
+<li>RC rise time 규격으로 제한</li>
+</ul>
+</li>
+<li>실제 저항은 두 값 사이에서 선택</li>
+</ul>
+<h3 id="cbus에-포함되는-것">Cbus에 포함되는 것<a class="heading-link" href="#cbus에-포함되는-것" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>MCU/FPGA pin capacitance</li>
+<li>모든 target input capacitance</li>
+<li>PCB trace</li>
+<li>Connector·cable</li>
+<li>Probe</li>
+<li>Level shifter</li>
+</ul>
+<h3 id="4-7-kω를-무조건-쓰면-안-되는-이유">4.7 kΩ를 무조건 쓰면 안 되는 이유<a class="heading-link" href="#4-7-kω를-무조건-쓰면-안-되는-이유" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>VDD, 목표 속도와 bus capacitance가 board마다 다름</li>
+<li>짧은 100 kHz bus에서는 충분할 수 있음</li>
+<li>긴 cable·많은 target·400 kHz 이상에서는 rise time 부족 가능</li>
+<li>Pull-up이 여러 module에 중복 실장되면 effective resistance가 작아져 sink current 증가</li>
+</ul>
+<h3 id="scope로-확인">Scope로 확인<a class="heading-link" href="#scope로-확인" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>SDA/SCL rising edge의 30%→70% rise time</li>
+<li>VOL</li>
+<li>Overshoot·ringing</li>
+<li>ACK bit에서 실제 Low level</li>
+<li>Logic analyzer decode만 보지 말고 analog waveform도 확인</li>
+</ul>
+<hr>
+<h2 id="9-fpga-rtl에서-i2c-inout-구현">9. FPGA/RTL에서 I2C <code>inout</code> 구현<a class="heading-link" href="#9-fpga-rtl에서-i2c-inout-구현" aria-label="이 절 링크">#</a></h2>
+<h3 id="top-level-기본-형태">Top-level 기본 형태<a class="heading-link" href="#top-level-기본-형태" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-systemverilog">module i2c_io (
+  input  logic iSdaDriveLow,
+  input  logic iSclDriveLow,
+  output logic oSdaIn,
+  output logic oSclIn,
+  inout  wire  ioSda,
+  inout  wire  ioScl
+);
+
+  assign ioSda = iSdaDriveLow ? 1&#39;b0 : 1&#39;bz;
+  assign ioScl = iSclDriveLow ? 1&#39;b0 : 1&#39;bz;
+
+  assign oSdaIn = ioSda;
+  assign oSclIn = ioScl;
+
+endmodule
+</code></pre>
+<h3 id="핵심-해석">핵심 해석<a class="heading-link" href="#핵심-해석" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li><code>iSdaDriveLow=1</code><ul>
+<li>SDA에 0 drive</li>
+</ul>
+</li>
+<li><code>iSdaDriveLow=0</code><ul>
+<li><code>Z</code>로 release</li>
+</ul>
+</li>
+<li>High를 직접 drive하는 경우 없음</li>
+<li><code>oSdaIn</code>으로 항상 실제 pin level을 읽음</li>
+<li>SCL도 같은 구조로 만들어 stretching 확인</li>
+</ul>
+<h3 id="xilinx-iobuf-형태">Xilinx IOBUF 형태<a class="heading-link" href="#xilinx-iobuf-형태" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-systemverilog">IOBUF u_SdaIobuf (
+  .I  (1&#39;b0),
+  .T  (~iSdaDriveLow),
+  .O  (oSdaIn),
+  .IO (ioSda)
+);
+</code></pre>
+<ul>
+<li><code>T=1</code>: Tri-state, line release</li>
+<li><code>T=0</code>: <code>.I(0)</code>을 drive</li>
+<li>Open-drain tri-state는 FPGA I/O boundary에 두는 것이 안전</li>
+</ul>
+<h3 id="내부-구조-권장">내부 구조 권장<a class="heading-link" href="#내부-구조-권장" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">Protocol FSM
+├─ sda_drive_low
+├─ scl_drive_low
+├─ sda_in
+└─ scl_in
+
+Top I/O wrapper
+└─ inout + IOBUF
+</code></pre>
+<ul>
+<li>내부 module까지 <code>inout</code>을 끌고 다니지 않음</li>
+<li>Protocol control과 physical I/O 분리</li>
+<li>Simulation·synthesis·FPGA pin constraint 관리가 쉬워짐</li>
+</ul>
+<h3 id="잘못된-구현">잘못된 구현<a class="heading-link" href="#잘못된-구현" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-systemverilog">assign ioSda = rSdaBit;
+</code></pre>
+<ul>
+<li><code>rSdaBit=1</code>일 때 High를 push-pull로 drive할 수 있음</li>
+<li>Target ACK·arbitration과 충돌</li>
+<li>올바른 구조는 <code>0 또는 Z</code></li>
+</ul>
+<hr>
+<h2 id="10-i2c-testbench에서-open-drain-모델링">10. I2C Testbench에서 open-drain 모델링<a class="heading-link" href="#10-i2c-testbench에서-open-drain-모델링" aria-label="이 절 링크">#</a></h2>
+<h3 id="tri1-bus"><code>tri1</code> bus<a class="heading-link" href="#tri1-bus" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-systemverilog">tri1 wSda;
+tri1 wScl;
+
+assign wSda = rControllerSdaLow ? 1&#39;b0 : 1&#39;bz;
+assign wSda = rTargetSdaLow     ? 1&#39;b0 : 1&#39;bz;
+
+assign wScl = rControllerSclLow ? 1&#39;b0 : 1&#39;bz;
+assign wScl = rTargetSclLow     ? 1&#39;b0 : 1&#39;bz;
+</code></pre>
+<ul>
+<li><code>tri1</code><ul>
+<li>아무 driver가 없으면 weak High</li>
+<li>하나라도 0을 drive하면 resolved Low</li>
+</ul>
+</li>
+<li>Controller와 target을 각각 별도 continuous assignment로 연결</li>
+<li>Push-pull contention을 숨기는 단순 loopback TB를 피함</li>
+</ul>
+<h3 id="검증-항목">검증 항목<a class="heading-link" href="#검증-항목" aria-label="이 절 링크">#</a></h3>
+<ol>
+<li>Idle에서 SDA/SCL High</li>
+<li>START·STOP 조건</li>
+<li>Data는 SCL High 동안 stable</li>
+<li>Address hit이면 ACK</li>
+<li>Address miss이면 NACK</li>
+<li>Write byte와 read byte</li>
+<li>Repeated START</li>
+<li>Controller read 마지막 NACK</li>
+<li>Clock stretching</li>
+<li>Arbitration loss</li>
+<li>SDA stuck-low bus clear</li>
+<li>Reset-mid-transaction</li>
+<li>Back-to-back transaction</li>
+<li>Pull-up이 없을 때 X/Z 검출</li>
+</ol>
+<hr>
+<h2 id="11-clock-stretching-arbitration-bus-recovery">11. Clock stretching·arbitration·bus recovery<a class="heading-link" href="#11-clock-stretching-arbitration-bus-recovery" aria-label="이 절 링크">#</a></h2>
+<h3 id="clock-stretching">Clock stretching<a class="heading-link" href="#clock-stretching" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Controller가 SCL을 release</li>
+<li>Target이 준비되지 않았으면 SCL Low 유지</li>
+<li>Controller는 <code>scl_drive_low=0</code>만 보고 진행하지 않음</li>
+<li>실제 <code>scl_in==1</code>을 기다린 뒤 High phase 시작</li>
+<li>Timeout 정책 필요<ul>
+<li>Target fault로 영구 Low일 수 있음</li>
+</ul>
+</li>
+</ul>
+<h3 id="arbitration">Arbitration<a class="heading-link" href="#arbitration" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>여러 controller가 동시에 START 가능</li>
+<li>Controller가 1을 전송<ul>
+<li>실제로는 SDA release</li>
+</ul>
+</li>
+<li>그런데 <code>sda_in==0</code><ul>
+<li>다른 controller가 0 전송 중</li>
+<li>자신이 arbitration loss</li>
+</ul>
+</li>
+<li>즉시 SDA/SCL release하고 bus가 idle이 될 때까지 대기</li>
+<li>Data가 손상되지 않는 이유<ul>
+<li>0을 보낸 controller가 계속 transaction 진행</li>
+</ul>
+</li>
+</ul>
+<h3 id="bus-stuck">Bus stuck<a class="heading-link" href="#bus-stuck" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>SDA Low stuck<ul>
+<li>Target이 byte 중간 상태에서 reset됐을 가능성</li>
+<li>Controller가 최대 9 SCL pulse로 target shift register 진행 유도</li>
+<li>SDA release 후 STOP 생성</li>
+</ul>
+</li>
+<li>SCL Low stuck<ul>
+<li>Target stretching·short·power 문제</li>
+<li>Timeout 후 target reset·power cycle·HW 점검</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="12-i2c-보드-디버깅-순서">12. I2C 보드 디버깅 순서<a class="heading-link" href="#12-i2c-보드-디버깅-순서" aria-label="이 절 링크">#</a></h2>
+<h3 id="아무-장치도-응답하지-않을-때">아무 장치도 응답하지 않을 때<a class="heading-link" href="#아무-장치도-응답하지-않을-때" aria-label="이 절 링크">#</a></h3>
+<ol>
+<li>VDD와 common GND</li>
+<li>SDA/SCL idle High</li>
+<li>Pull-up 실장 여부와 voltage domain</li>
+<li>7-bit/8-bit address 혼동</li>
+<li>START와 9번째 ACK waveform</li>
+<li>Reset·enable·power sequence</li>
+<li>Level shifter 방향·type</li>
+<li>Bus speed를 100 kHz로 낮춰 재시험</li>
+</ol>
+<h3 id="sda-또는-scl이-계속-low">SDA 또는 SCL이 계속 Low<a class="heading-link" href="#sda-또는-scl이-계속-low" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Power-off resistance로 short 확인</li>
+<li>장치를 하나씩 분리</li>
+<li>Target reset</li>
+<li>SDA stuck이면 9-clock bus clear</li>
+<li>SCL stuck이면 stretching timeout·short·fault 확인</li>
+</ul>
+<h3 id="100-khz는-되는데-400-khz에서-실패">100 kHz는 되는데 400 kHz에서 실패<a class="heading-link" href="#100-khz는-되는데-400-khz에서-실패" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Rise time</li>
+<li>Cbus 증가</li>
+<li>Pull-up이 너무 큼</li>
+<li>Level shifter bandwidth</li>
+<li>Cable·connector</li>
+<li>Setup/hold와 filter setting</li>
+</ul>
+<h3 id="logic-analyzer에는-정상인데-간헐-오류">Logic analyzer에는 정상인데 간헐 오류<a class="heading-link" href="#logic-analyzer에는-정상인데-간헐-오류" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Digital threshold만 보지 말고 scope analog waveform</li>
+<li>Slow edge가 threshold 주변에서 noise를 여러 번 crossing</li>
+<li>Ground bounce·crosstalk</li>
+<li>Probe를 연결했을 때 capacitance가 증상을 바꾸는지 확인</li>
+</ul>
+<h3 id="특정-장치를-연결하면-전체-bus가-죽음">특정 장치를 연결하면 전체 bus가 죽음<a class="heading-link" href="#특정-장치를-연결하면-전체-bus가-죽음" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Address conflict</li>
+<li>다른 voltage domain</li>
+<li>Device pin mode가 I2C open-drain이 아님</li>
+<li>Module 내부 pull-up 중복</li>
+<li>Power-off device의 I/O back-powering</li>
+<li>해당 device가 SCL/SDA를 Low로 hold하는지 확인</li>
+</ul>
+<hr>
+<h2 id="13-예상-질문과-모범답안-키워드">13. 예상 질문과 모범답안 키워드<a class="heading-link" href="#13-예상-질문과-모범답안-키워드" aria-label="이 절 링크">#</a></h2>
+<h3 id="i2c에서-왜-pull-up-저항이-필요합니까">“I2C에서 왜 pull-up 저항이 필요합니까?”<a class="heading-link" href="#i2c에서-왜-pull-up-저항이-필요합니까" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>SDA/SCL output은 open-drain</li>
+<li>Device는 Low만 drive하고 High는 release</li>
+<li>아무도 drive하지 않을 때 bus idle High를 형성</li>
+<li>저항은 rise time과 sink current의 trade-off</li>
+<li><code>Rp(min)</code>은 IOL·VOL, <code>Rp(max)</code>는 tr·Cbus로 결정</li>
+</ul>
+<h3 id="open-drain이-무엇입니까">“Open-drain이 무엇입니까?”<a class="heading-link" href="#open-drain이-무엇입니까" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Output transistor가 Low만 능동 구동</li>
+<li>High는 High-Z release + external pull-up</li>
+<li>여러 장치가 동시에 연결돼도 High/Low 직접 충돌 방지</li>
+<li>Wired-AND, ACK·arbitration·stretching 가능</li>
+</ul>
+<h3 id="i2c의-sda를-rtl에서-어떻게-구현합니까">“I2C의 SDA를 RTL에서 어떻게 구현합니까?”<a class="heading-link" href="#i2c의-sda를-rtl에서-어떻게-구현합니까" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Top-level <code>inout wire</code></li>
+<li>Drive-low control이 1일 때 0</li>
+<li>아니면 Z</li>
+<li>실제 pin 값을 별도 input으로 항상 sample</li>
+<li>Internal logic에는 <code>drive_low</code>와 <code>sda_in</code>만 전달</li>
+<li>FPGA에서는 IOBUF 사용</li>
+</ul>
+<h3 id="왜-sda를-보낼-때도-다시-읽습니까">“왜 SDA를 보낼 때도 다시 읽습니까?”<a class="heading-link" href="#왜-sda를-보낼-때도-다시-읽습니까" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>ACK 확인</li>
+<li>Arbitration loss 감지</li>
+<li>실제 board level이 의도와 같은지 확인</li>
+<li>Open-drain은 내가 release해도 다른 장치가 Low로 만들 수 있음</li>
+</ul>
+<h3 id="ack와-nack를-설명해보세요">“ACK와 NACK를 설명해보세요.”<a class="heading-link" href="#ack와-nack를-설명해보세요" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>각 byte 뒤 9번째 clock</li>
+<li>Transmitter release</li>
+<li>Receiver Low=ACK, release/High=NACK</li>
+<li>Controller read 마지막 byte에서는 NACK로 종료 의사 전달</li>
+</ul>
+<h3 id="clock-stretching은-어떻게-처리합니까">“Clock stretching은 어떻게 처리합니까?”<a class="heading-link" href="#clock-stretching은-어떻게-처리합니까" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Controller가 SCL release</li>
+<li>자신의 output enable이 아니라 실제 SCL pin High를 확인</li>
+<li>Target이 Low로 잡으면 기다림</li>
+<li>영구 정지를 막기 위한 timeout·error recovery</li>
+</ul>
+<h3 id="i2c와-spi-중-무엇을-선택합니까">“I2C와 SPI 중 무엇을 선택합니까?”<a class="heading-link" href="#i2c와-spi-중-무엇을-선택합니까" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>I2C<ul>
+<li>Pin 절약</li>
+<li>여러 저속 register device</li>
+<li>Address 기반</li>
+</ul>
+</li>
+<li>SPI<ul>
+<li>높은 throughput</li>
+<li>단순한 shift timing</li>
+<li>장치별 CS와 더 많은 pin</li>
+</ul>
+</li>
+<li>Data rate뿐 아니라 장치 수·latency·전기적 거리·driver 지원 비교</li>
+</ul>
+<h3 id="현재-프로젝트에서-직접-구현한-범위는">“현재 프로젝트에서 직접 구현한 범위는?”<a class="heading-link" href="#현재-프로젝트에서-직접-구현한-범위는" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>직접 RTL: SPI Mode 0 master FSM</li>
+<li>직접 TB: 24-bit full-duplex frame scenario</li>
+<li>문서 학습: UART·I2C·SPI 전체 protocol</li>
+<li>I2C RTL·UART RTL은 현재 폴더에 없음</li>
+<li>SPI TB boundary issue가 남아 있어 최종 PASS로 과장하지 않음</li>
+</ul>
+<h3 id="다시-발전시킨다면">“다시 발전시킨다면?”<a class="heading-link" href="#다시-발전시킨다면" aria-label="이 절 링크">#</a></h3>
+<ol>
+<li>SPI 마지막 edge/finish bug 수정과 regression</li>
+<li>SPI CPOL/CPHA·multi-CS·FIFO</li>
+<li>UART oversampling RX + ring buffer</li>
+<li>I2C open-drain IOBUF + controller FSM</li>
+<li>Clock stretching·arbitration·bus clear</li>
+<li>APB/AXI-Lite register interface</li>
+<li>Protocol assertion·functional coverage</li>
+</ol>
+<hr>
+<h2 id="14-면접-직전-암기-카드">14. 면접 직전 암기 카드<a class="heading-link" href="#14-면접-직전-암기-카드" aria-label="이 절 링크">#</a></h2>
+<pre><code class="language-text">UART
+Async / TX-RX / 8-N-1 / Baud / Oversampling / Framing·Overrun
+
+SPI
+SCLK·MOSI·MISO·CS / Full duplex / CPOL·CPHA / CS frame / MISO High-Z
+
+I2C
+SCL·SDA / Address / Open-drain / Pull-up / 8bit + ACK / Repeated START
+
+Open-drain RTL
+0 또는 Z / 실제 pin 다시 읽기 / IOBUF / 내부는 drive_low + input 분리
+
+Pull-up
+작음 = sink current 증가
+큼 = rise time 증가
+Rp(min)=(VDD−VOL)/IOL
+Rp(max)=tr/(0.8473×Cbus)
+
+I2C Debug
+Power → Idle High → Pull-up/rise time → Address → START/ACK → Stretch → Bus clear
+</code></pre>
+</article></div>
+  </main>
+  <button class="back-to-top" type="button" data-back-to-top aria-label="맨 위로">↑</button>
+  <script src="assets/app.js" defer></script>
+</body>
+</html>
