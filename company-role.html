@@ -1,0 +1,1015 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="프라임마스의 사업과 보드 HW 검증·양산 직무를 연결해 정리합니다.">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/styles.css">
+  <title>회사와 직무 · 프라임마스 면접 준비</title>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">Interview Notes</a>
+    <button class="menu-button" type="button" data-menu-button aria-label="메뉴 열기" aria-expanded="false">메뉴</button>
+    <nav class="desktop-nav" data-nav aria-label="주요 메뉴"><a href="index.html">홈</a><a href="company-role.html" aria-current="page">회사·직무</a><a href="portfolio.html">포트폴리오</a><a href="board-validation.html">보드·양산</a><a href="interfaces.html">인터페이스</a><a href="riscv-plic.html">RISC-V</a><a href="uvm-dv.html">UVM·DV</a><a href="practice.html">실전 답변</a></nav>
+  </header>
+  <main class="page-shell">
+    <section class="page-hero">
+      <p class="eyebrow">Company · Role</p>
+      <h1>회사와 직무</h1>
+      <p class="lede">프라임마스의 사업과 보드 HW 검증·양산 직무를 연결해 정리합니다.</p>
+    </section>
+    <div class="article-layout"><aside class="page-toc" aria-label="페이지 목차"><strong>이 페이지</strong><a href="#0-가장-중요한-핵심-구조">0. 가장 중요한 핵심 구조</a><a href="#2-1-면접-직전-보는-회사-핵심-정리">2-1. 면접 직전 보는 회사 핵심 정리</a><a href="#11-면접에서-절대-섞지-않을-것">11. 면접에서 절대 섞지 않을 것</a><a href="#공식-자료에서-확인한-내용">공식 자료에서 확인한 내용</a><a href="#13-참고-자료">13. 참고 자료</a><a href="#2-확인된-사실">2. 확인된 사실</a><a href="#6-아직-확정되지-않은-부분">6. 아직 확정되지 않은 부분</a><a href="#7-면접-초반에-확인할-질문">7. 면접 초반에 확인할 질문</a><a href="#8-지원자-포지셔닝">8. 지원자 포지셔닝</a><a href="#9-왜-다른-직무-제안을-수락했는가-답변">9. “왜 다른 직무 제안을 수락했는가?” 답변</a><a href="#10-준비-우선순위">10. 준비 우선순위</a><a href="#11-최종-전략">11. 최종 전략</a></aside><article class="prose"><blockquote>
+<p><strong>현재 준비 기준</strong><br>보드 HW 개발·제작·검증·양산을 중심으로 준비한다. 실제 업무에는 SoC·CXL 보드 bring-up과 시스템 검증, 고객·협력사 문제 해결 등 AE와 닮은 요소가 있을 수 있지만 직무명을 AE로 단정하지 않는다.</p>
+</blockquote>
+<hr>
+<h2 id="0-가장-중요한-핵심-구조">0. 가장 중요한 핵심 구조<a class="heading-link" href="#0-가장-중요한-핵심-구조" aria-label="이 절 링크">#</a></h2>
+<h3 id="친구에게-들은-내용을-면접용으로-정리하면">친구에게 들은 내용을 면접용으로 정리하면<a class="heading-link" href="#친구에게-들은-내용을-면접용으로-정리하면" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">Hublet   = 프라임마스가 판매하려는 재사용 가능한 SoC 플랫폼의 이름
+Falcon-1 = Hublet 플랫폼을 실제 silicon으로 구현한 첫 SoC 제품
+Kameleon = Falcon-1 옆에 연결해 사용하는 FPGA companion chiplet
+</code></pre>
+<h3 id="전체-흐름">전체 흐름<a class="heading-link" href="#전체-흐름" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">프라임마스의 구상
+  └─ “고객이 SoC를 처음부터 전부 만들지 않도록 공통 기반을 제공하자”
+      └─ 이 재사용 가능한 SoC 기반·플랫폼을 Hublet이라고 부름
+          └─ Hublet 구조로 만든 첫 번째 실제 SoC 제품이 Falcon-1
+              └─ Falcon-1에 FPGA 기능을 붙이는 companion chiplet이 Kameleon
+</code></pre>
+<h3 id="아주-쉽게-비유하면">아주 쉽게 비유하면<a class="heading-link" href="#아주-쉽게-비유하면" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Hublet<ul>
+<li>자동차의 공용 platform과 같은 개념</li>
+<li>Engine, chassis, 전장 기반을 여러 차종이 재사용</li>
+<li>고객은 차종별 차별화 기능에 집중</li>
+</ul>
+</li>
+<li>Falcon-1<ul>
+<li>그 공용 platform을 실제로 구현한 첫 번째 제품</li>
+<li>CPU, memory controller, I/O, interconnect 등 공통 SoC 기능 포함</li>
+</ul>
+</li>
+<li>Kameleon<ul>
+<li>Falcon-1에 붙이는 재프로그래밍 가능한 FPGA option</li>
+<li>아직 확정되지 않은 기능이나 고객별 accelerator를 빠르게 구현·수정</li>
+</ul>
+</li>
+<li>고객 accelerator<ul>
+<li>고객이 가진 고유 IP</li>
+<li>Falcon의 공통 SoC 기반과 결합해 full SoC·제품으로 발전</li>
+</ul>
+</li>
+</ul>
+<h3 id="공식-용어에서-주의할-점">공식 용어에서 주의할 점<a class="heading-link" href="#공식-용어에서-주의할-점" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>프라임마스 공식 자료는 <code>Hublet</code>을 두 의미로 사용<ul>
+<li>재사용 가능한 SoC platform·architecture</li>
+<li>그 platform을 구성하는 실제 SoC hub chiplet</li>
+</ul>
+</li>
+<li>Falcon-1은 공식적으로 <code>Chiplet-based SoC Platform</code>이라고 표현</li>
+<li>일부 회사 설명은 Falcon을 <code>1세대 Hublet</code>이라고 부름</li>
+<li>따라서 면접에서는 다음 표현이 가장 안전</li>
+</ul>
+<blockquote>
+<p>Hublet은 프라임마스의 재사용 가능한 SoC hub chiplet 플랫폼이고, Falcon-1은 이 Hublet 구조를 처음 제품화한 SoC이며, Kameleon은 Falcon에 FPGA programmability를 더하는 companion chiplet입니다.</p>
+</blockquote>
+<hr>
+<h2 id="2-1-면접-직전-보는-회사-핵심-정리">2-1. 면접 직전 보는 회사 핵심 정리<a class="heading-link" href="#2-1-면접-직전-보는-회사-핵심-정리" aria-label="이 절 링크">#</a></h2>
+<h3 id="회사가-해결하려는-두-가지-큰-문제">회사가 해결하려는 두 가지 큰 문제<a class="heading-link" href="#회사가-해결하려는-두-가지-큰-문제" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>AI Data Infrastructure<ul>
+<li>AI·database workload의 memory capacity 부족</li>
+<li>CPU·GPU가 data를 기다리는 memory bottleneck</li>
+<li>Server마다 DRAM을 과다 장착하는 비효율</li>
+</ul>
+</li>
+<li>Custom SoC Development<ul>
+<li>고객이 accelerator IP를 가지고 있어도 완성된 SoC가 되려면 공통 기반이 필요</li>
+<li>CPU, memory controller, NoC, I/O, security, boot, SDK를 다시 만드는 비용과 기간</li>
+</ul>
+</li>
+</ul>
+<h3 id="회사가-제시하는-하나의-공통-해법">회사가 제시하는 하나의 공통 해법<a class="heading-link" href="#회사가-제시하는-하나의-공통-해법" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li><strong>Hublet</strong><ul>
+<li>CPU·memory·I/O·NoC·security·software를 미리 갖춘 reusable SoC hub chiplet</li>
+<li>고객이 공통 infrastructure가 아니라 고유 accelerator에 집중하도록 지원</li>
+</ul>
+</li>
+<li><strong>Falcon-1</strong><ul>
+<li>Hublet 구조를 실제로 구현한 첫 chiplet-based SoC platform</li>
+<li>CXL memory solution과 custom accelerator platform의 중심</li>
+</ul>
+</li>
+<li><strong>Kameleon</strong><ul>
+<li>Falcon-1에 연결되는 FPGA companion chiplet</li>
+<li>고객 RTL의 prototype, emulation, custom acceleration, field update 지원</li>
+</ul>
+</li>
+<li><strong>SDK·API</strong><ul>
+<li>Hardware만 판매하는 것이 아니라 driver·API·development tool까지 묶은 platform 방향</li>
+</ul>
+</li>
+</ul>
+<h3 id="공식-제품-영역-3개">공식 제품 영역 3개<a class="heading-link" href="#공식-제품-영역-3개" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">Primemas Hublet Platform
+├─ 1. AI Data Infrastructure
+│  ├─ Direct Attached CXL Memory
+│  ├─ Switchless Pooled Memory
+│  ├─ JBOM Memory Appliance
+│  └─ Near Memory Computing
+│
+├─ 2. AI Acceleration
+│  ├─ 고객 Accelerator IP
+│  ├─ Falcon/Hublet 공통 SoC Infrastructure
+│  └─ Custom SoC 제품화
+│
+└─ 3. Reconfigurable Hardware
+   ├─ Falcon-1 + Kameleon FPGA
+   ├─ Prototyping
+   ├─ Emulation
+   └─ Bespoke/Field-upgradable Hardware
+</code></pre>
+<h3 id="사업을-한-문장으로-연결">사업을 한 문장으로 연결<a class="heading-link" href="#사업을-한-문장으로-연결" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>공통 SoC 몸통<ul>
+<li>Hublet/Falcon</li>
+</ul>
+</li>
+<li>Memory 사업<ul>
+<li>Falcon을 CXL controller·memory platform으로 활용</li>
+</ul>
+</li>
+<li>Custom SoC 사업<ul>
+<li>Falcon에 고객 accelerator chiplet 연결</li>
+</ul>
+</li>
+<li>FPGA 사업<ul>
+<li>Falcon에 Kameleon을 연결해 고객 RTL을 먼저 구현·검증</li>
+</ul>
+</li>
+</ul>
+<h3 id="면접용-핵심-답변-키워드">면접용 핵심 답변 키워드<a class="heading-link" href="#면접용-핵심-답변-키워드" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>문제<ul>
+<li>Memory bottleneck</li>
+<li>Custom SoC의 긴 개발 기간·높은 NRE</li>
+</ul>
+</li>
+<li>해법<ul>
+<li>Reusable Hub SoC</li>
+<li>CXL memory expansion·pooling</li>
+<li>FPGA-based rapid prototyping</li>
+</ul>
+</li>
+<li>제품<ul>
+<li>Falcon-1</li>
+<li>Kameleon</li>
+<li>JBOM</li>
+<li>SDK·API</li>
+</ul>
+</li>
+<li>나와의 연결<ul>
+<li>Zynq PS/PL</li>
+<li>RTL·embedded SW</li>
+<li>Python/testbench/board 검증</li>
+<li>Bus·memory·peripheral integration</li>
+<li>납땜·실물 장비 troubleshooting</li>
+</ul>
+</li>
+</ul>
+<h3 id="40초-회사-설명-키워드-순서">40초 회사 설명 키워드 순서<a class="heading-link" href="#40초-회사-설명-키워드-순서" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>프라임마스<ul>
+<li>Chiplet-based Hub SoC platform company</li>
+</ul>
+</li>
+<li>Hublet<ul>
+<li>CPU·memory·I/O·NoC·SDK가 포함된 reusable foundation</li>
+</ul>
+</li>
+<li>Falcon-1<ul>
+<li>첫 Hublet product</li>
+</ul>
+</li>
+<li>사업 1<ul>
+<li>CXL memory expansion·pooling·JBOM</li>
+</ul>
+</li>
+<li>사업 2<ul>
+<li>고객 accelerator를 full SoC로 제품화</li>
+</ul>
+</li>
+<li>사업 3<ul>
+<li>Kameleon FPGA로 prototype·custom hardware</li>
+</ul>
+</li>
+<li>관심 이유<ul>
+<li>Chip 단품이 아니라 RTL·SW·board를 연결하는 platform</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="11-면접에서-절대-섞지-않을-것">11. 면접에서 절대 섞지 않을 것<a class="heading-link" href="#11-면접에서-절대-섞지-않을-것" aria-label="이 절 링크">#</a></h2>
+<ul>
+<li>CXL은 protocol·interconnect, JBOM은 CXL 기반 memory appliance</li>
+<li>Hublet은 핵심 SoC hub chiplet 기반, Falcon-1은 이를 제품화한 platform</li>
+<li>Kameleon은 별도 FPGA companion chiplet</li>
+<li>FPGA prototype과 ASIC 제품화를 동일한 단계로 설명하지 않음</li>
+<li>매출 자료를 확인하지 않았으므로 CXL이 회사 매출 1위라고 단정하지 않음</li>
+<li>공식 발표된 양산·협력과 본인의 사업성 추론을 구분</li>
+</ul>
+<hr>
+<hr>
+<h2 id="공식-자료에서-확인한-내용">공식 자료에서 확인한 내용<a class="heading-link" href="#공식-자료에서-확인한-내용" aria-label="이 절 링크">#</a></h2>
+<h3 id="12-1-조사-기준과-표시-방법">12-1. 조사 기준과 표시 방법<a class="heading-link" href="#12-1-조사-기준과-표시-방법" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>조사일<ul>
+<li>2026-07-19</li>
+</ul>
+</li>
+<li>우선 확인한 자료<ul>
+<li>Primemas 공식 회사 소개</li>
+<li>Primemas 공식 제품 페이지</li>
+<li>Primemas 공식 기술 페이지</li>
+<li>Primemas 공식 Newsroom에 게시된 발표·기사</li>
+</ul>
+</li>
+<li>정보 구분<ul>
+<li><strong>[공식 확인]</strong>: 공식 페이지에 제품 구성·기능·협력 사실로 기재</li>
+<li><strong>[회사 주장]</strong>: 성능, 비용, 개발 기간 등 회사가 제시한 수치</li>
+<li><strong>[해석]</strong>: 공식 사실을 근거로 면접 직무·사업 방향을 추론</li>
+<li><strong>[미확인]</strong>: 공개 자료만으로 확정할 수 없는 사항</li>
+</ul>
+</li>
+<li>면접 사용 원칙<ul>
+<li>회사 수치는 <code>달성했다</code>보다 <code>회사에서는 ~라고 제시하고 있습니다</code>로 표현</li>
+<li>양산 계획은 <code>양산 완료</code>가 아니라 <code>양산 공급 계획을 발표했다</code>로 표현</li>
+<li>제품 설명과 보드·시스템 검증 직무 업무 추정은 분리</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h3 id="12-2-회사-소개에서-확인한-것">12-2. 회사 소개에서 확인한 것<a class="heading-link" href="#12-2-회사-소개에서-확인한-것" aria-label="이 절 링크">#</a></h3>
+<p>출처: <a href="https://www.primemas.com/company/about.php">Primemas 회사 소개</a></p>
+<h4 id="공식-확인">공식 확인<a class="heading-link" href="#공식-확인" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>회사 정체성<ul>
+<li>Fabless semiconductor company</li>
+<li>핵심 제품·개념으로 <strong>Hublet</strong> 제시</li>
+<li>Hublet을 <code>pre-built SoC hub chiplet</code>으로 설명</li>
+</ul>
+</li>
+<li>거점<ul>
+<li>본사: 미국 Santa Clara</li>
+<li>R&amp;D center: 대한민국 성남</li>
+</ul>
+</li>
+<li>Hublet이 겨냥하는 영역<ul>
+<li>Custom accelerator의 SoC 제품화</li>
+<li>CXL memory solution</li>
+</ul>
+</li>
+<li>Hublet의 공통 SoC infrastructure<ul>
+<li>Low-power CPU cluster</li>
+<li>Scalable NoC</li>
+<li>Memory subsystem</li>
+<li>Resource scheduler</li>
+<li>High-bandwidth·low-latency D2D interface</li>
+</ul>
+</li>
+<li>회사가 제시하는 문제의식<ul>
+<li>Accelerator IP만으로 완성된 SoC가 되지 않음</li>
+<li>CPU, memory, interconnect, I/O, software 등 공통 기반이 추가로 필요</li>
+<li>Chiplet을 실제 제품으로 만들려면 modular integration을 고려한 SoC infrastructure 필요</li>
+</ul>
+</li>
+</ul>
+<h4 id="회사-주장">회사 주장<a class="heading-link" href="#회사-주장" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>일반적인 SoC 개발 기간<ul>
+<li>약 2~3년</li>
+</ul>
+</li>
+<li>Hublet 활용 목표<ul>
+<li>Time-to-market 1년 미만</li>
+<li>기존 ASIC 제조 비용의 10% 미만 수준</li>
+</ul>
+</li>
+<li>주의<ul>
+<li>위 수치는 회사가 제시한 목표·효과</li>
+<li>독립적인 검증 수치나 실제 모든 고객 사례의 평균으로 단정 금지</li>
+</ul>
+</li>
+</ul>
+<h4 id="면접용-해석">면접용 해석<a class="heading-link" href="#면접용-해석" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>Primemas의 본질<ul>
+<li>단순 FPGA board 판매 회사가 아님</li>
+<li>공통 SoC 기반을 미리 구축해 고객 accelerator를 빠르게 제품화하는 platform company</li>
+</ul>
+</li>
+<li>보드·시스템 검증 직무 관점<ul>
+<li>고객 IP와 Hublet 사이 interface 정의</li>
+<li>FPGA prototype 및 board 검증</li>
+<li>SDK·driver와 RTL 사이 HW/SW integration</li>
+<li>고객 환경 issue 재현과 내부 팀 연결 가능성</li>
+</ul>
+</li>
+</ul>
+<h4 id="쓸-수-있는-표현">쓸 수 있는 표현<a class="heading-link" href="#쓸-수-있는-표현" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li><code>가속기 IP 자체보다 이를 실제 SoC로 완성하는 공통 기반과 통합 과정에 주목한 회사로 이해했습니다.</code></li>
+<li><code>Hublet을 통해 CPU, memory, interconnect와 software 환경을 재사용한다는 점이 인상적이었습니다.</code></li>
+</ul>
+<hr>
+<h3 id="12-3-공식-제품-개요에서-확인한-사업-구조">12-3. 공식 제품 개요에서 확인한 사업 구조<a class="heading-link" href="#12-3-공식-제품-개요에서-확인한-사업-구조" aria-label="이 절 링크">#</a></h3>
+<p>출처: <a href="https://www.primemas.com/products/products.php">Primemas 제품 개요</a></p>
+<h4 id="공식-확인-2">공식 확인<a class="heading-link" href="#공식-확인-2" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>Hublet architecture 적용 영역 3개<ul>
+<li>AI Data Infrastructure</li>
+<li>AI Acceleration</li>
+<li>Reconfigurable Hardware</li>
+</ul>
+</li>
+<li>AI Data Infrastructure<ul>
+<li>Falcon Hublet 기반 CXL memory solution</li>
+<li>DRAM을 compute node에서 분리·확장하는 구조</li>
+<li>Direct Attached Memory</li>
+<li>Switchless Pooled Memory</li>
+<li>JBOM Memory Appliance</li>
+</ul>
+</li>
+<li>AI Acceleration<ul>
+<li>고객이 accelerator IP 제공</li>
+<li>Primemas가 공통 SoC 기반 제공<ul>
+<li>CPU</li>
+<li>Memory controller</li>
+<li>I/O</li>
+<li>Security</li>
+<li>SDK</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>Reconfigurable Hardware<ul>
+<li>Falcon Hublet과 Kameleon FPGA chiplet 조합</li>
+<li>FPGA 기반 prototype·custom acceleration·기능 확장</li>
+<li>Software API와 Bitlet 개념 제시</li>
+</ul>
+</li>
+<li>Falcon-1<ul>
+<li>CXL memory와 AI solution을 위한 pre-integrated foundation</li>
+</ul>
+</li>
+<li>Kameleon<ul>
+<li>FPGA companion chiplet</li>
+<li>Rapid prototyping과 dynamic feature expansion 지원</li>
+</ul>
+</li>
+</ul>
+<h4 id="회사-주장-2">회사 주장<a class="heading-link" href="#회사-주장-2" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>AI Data Infrastructure<ul>
+<li>기존 구조 대비 20~40배 performance 가능성 제시</li>
+<li>TCO 절감 제시</li>
+</ul>
+</li>
+<li>Custom SoC<ul>
+<li>Monolithic SoC 대비 개발 비용·기간을 10% 미만으로 줄일 수 있다고 제시</li>
+</ul>
+</li>
+<li>주의<ul>
+<li>적용 workload와 비교 기준이 생략된 홍보 수치</li>
+<li>면접에서 수치를 핵심 근거로 밀기보다 사업 방향 이해에만 활용</li>
+</ul>
+</li>
+</ul>
+<h4 id="면접용-해석-2">면접용 해석<a class="heading-link" href="#면접용-해석-2" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>세 사업이 따로 노는 구조가 아님<ul>
+<li>공통 기반: Hublet/Falcon</li>
+<li>Memory 확장: CXL·JBOM</li>
+<li>고객 accelerator 제품화: AI Acceleration</li>
+<li>초기 prototype·변경 대응: Kameleon FPGA</li>
+</ul>
+</li>
+<li>지원 직무 추정<ul>
+<li>전화에서 들은 <code>HW, FPGA, PCB, 납땜</code>이라는 단어</li>
+<li>Reconfigurable Hardware와 보드·시스템 검증 직무 업무에 가장 직접적으로 연결</li>
+<li>다만 JD 미확인 상태이므로 CXL board validation 업무 가능성도 열어둘 것</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h3 id="12-4-falcon-1에서-확인한-것">12-4. Falcon-1에서 확인한 것<a class="heading-link" href="#12-4-falcon-1에서-확인한-것" aria-label="이 절 링크">#</a></h3>
+<p>출처: <a href="https://www.primemas.com/products/falcon.php">Primemas Falcon-1</a></p>
+<h4 id="공식-확인-3">공식 확인<a class="heading-link" href="#공식-확인-3" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>공식 표현<ul>
+<li><code>World&#39;s first Chiplet-based SoC Platform</code></li>
+</ul>
+</li>
+<li>그림에 표시된 구성<ul>
+<li>Hublet chip: PMH-1200</li>
+<li>Falcon-1 motherboard</li>
+</ul>
+</li>
+<li>주요 구성<ul>
+<li>CPU</li>
+<li>Interface</li>
+<li>D2D link</li>
+<li>DDR controller</li>
+</ul>
+</li>
+<li>적용 대상<ul>
+<li>CXL memory system</li>
+<li>AI/ML accelerator</li>
+<li>Server solution</li>
+</ul>
+</li>
+<li>역할<ul>
+<li>공통 SoC infrastructure를 미리 통합한 기반</li>
+<li>외부 accelerator·chiplet·memory solution을 연결할 수 있는 중심</li>
+</ul>
+</li>
+</ul>
+<h4 id="용어-정리">용어 정리<a class="heading-link" href="#용어-정리" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>가장 안전한 설명<ul>
+<li><code>Hublet은 재사용 가능한 SoC hub chiplet architecture/platform입니다.</code></li>
+<li><code>Falcon-1은 그 구조를 구현한 첫 chiplet-based SoC platform 제품입니다.</code></li>
+</ul>
+</li>
+<li>주의<ul>
+<li>공식 자료에서도 Hublet을 architecture, platform, 실제 hub chiplet 의미로 함께 사용</li>
+<li>Hublet과 Falcon을 완전히 별개의 계층처럼 너무 딱 잘라 설명하지 않음</li>
+</ul>
+</li>
+<li>친구 설명 보정<ul>
+<li><code>Falcon이라는 SoC에 FPGA를 붙인다</code>는 큰 흐름은 맞음</li>
+<li>더 정확히는 Falcon-1의 Hublet 기반 SoC infrastructure에 Kameleon이라는 FPGA companion chiplet을 연결</li>
+</ul>
+</li>
+</ul>
+<h4 id="면접용-한-문장">면접용 한 문장<a class="heading-link" href="#면접용-한-문장" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li><code>Falcon-1은 CPU, memory controller, I/O와 D2D 연결 같은 공통 SoC 기반을 먼저 갖추고, 고객 accelerator나 Kameleon FPGA를 결합할 수 있게 만든 첫 Hublet 기반 제품으로 이해했습니다.</code></li>
+</ul>
+<hr>
+<h3 id="12-5-kameleon에서-확인한-것">12-5. Kameleon에서 확인한 것<a class="heading-link" href="#12-5-kameleon에서-확인한-것" aria-label="이 절 링크">#</a></h3>
+<p>출처: <a href="https://www.primemas.com/products/kameleon.php">Primemas Kameleon</a></p>
+<h4 id="공식-확인-4">공식 확인<a class="heading-link" href="#공식-확인-4" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>제품 성격<ul>
+<li>FPGA-based companion chiplet</li>
+<li>Falcon-1의 기능을 확장</li>
+</ul>
+</li>
+<li>목적<ul>
+<li>Rapid prototyping</li>
+<li>Custom acceleration</li>
+<li>AI computation</li>
+<li>Dynamic feature expansion</li>
+<li>반복적인 설계 변경·검증</li>
+</ul>
+</li>
+<li>적용 예시<ul>
+<li>Industrial robotics</li>
+<li>High-end drone</li>
+<li>AI/ML acceleration</li>
+<li>Database processing</li>
+<li>FPGA prototyping</li>
+<li>Custom commercialization</li>
+</ul>
+</li>
+</ul>
+<h4 id="면접용-해석-3">면접용 해석<a class="heading-link" href="#면접용-해석-3" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>고객 입장<ul>
+<li>Accelerator RTL을 바로 ASIC으로 만들기 전에 FPGA에서 검증</li>
+<li>Falcon의 CPU·memory·software 환경과 실제 통합 시험</li>
+<li>요구사항 변경 시 FPGA image를 수정해 반복 검증</li>
+</ul>
+</li>
+<li>회사 입장<ul>
+<li>고객 PoC 속도 향상</li>
+<li>고객 accelerator와 Hublet interface 조기 검증</li>
+<li>제품화 전 기능·성능·software 연동 risk 감소</li>
+</ul>
+</li>
+<li>보드·시스템 검증 직무 예상 접점<ul>
+<li>고객 RTL porting</li>
+<li>Clock·reset·interface 연결</li>
+<li>FPGA synthesis·timing·resource 확인</li>
+<li>Board bring-up</li>
+<li>SDK·driver 연동</li>
+<li>Demo와 issue troubleshooting</li>
+</ul>
+</li>
+</ul>
+<h4 id="주의할-표현">주의할 표현<a class="heading-link" href="#주의할-표현" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>Kameleon은 Falcon 내부에 내장된 FPGA라고 단정하지 않음</li>
+<li><code>Falcon과 연결되는 별도의 FPGA companion chiplet</code>로 설명</li>
+<li>FPGA prototype과 최종 ASIC 제품은 동일하지 않음<ul>
+<li>FPGA에서 기능·integration risk 감소</li>
+<li>최종 ASIC은 별도 PPA·sign-off·manufacturing 과정 필요</li>
+</ul>
+</li>
+</ul>
+<h4 id="지원자-경험-연결">지원자 경험 연결<a class="heading-link" href="#지원자-경험-연결" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>Zynq PS/PL 경험<ul>
+<li>PL RTL data path</li>
+<li>PS software control</li>
+<li>Camera·LCD board integration</li>
+</ul>
+</li>
+<li>검증 경험<ul>
+<li>Python golden model</li>
+<li>Testbench</li>
+<li>실제 FPGA board</li>
+</ul>
+</li>
+<li>현장 경험<ul>
+<li>POS·printer 수리</li>
+<li>납땜·조립</li>
+<li>실물 장비 issue 확인</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h3 id="12-6-cxl-memory-solution과-jbom에서-확인한-것">12-6. CXL Memory Solution과 JBOM에서 확인한 것<a class="heading-link" href="#12-6-cxl-memory-solution과-jbom에서-확인한-것" aria-label="이 절 링크">#</a></h3>
+<p>출처: <a href="https://www.primemas.com/products/data.php">Primemas AI Data Infrastructure</a></p>
+<h4 id="용어부터-구분">용어부터 구분<a class="heading-link" href="#용어부터-구분" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>CXL<ul>
+<li>CPU·accelerator·memory device를 연결하는 cache-coherent interconnect 기술</li>
+<li>Memory 확장·공유 구조를 구현하는 기반</li>
+</ul>
+</li>
+<li>JBOM<ul>
+<li><code>Just a Bunch Of Memory</code></li>
+<li>여러 memory 자원을 대용량 pool/appliance 형태로 구성한 제품 개념</li>
+</ul>
+</li>
+<li>관계<ul>
+<li>CXL = 연결 기술·protocol 기반</li>
+<li>JBOM = CXL을 활용한 memory appliance</li>
+<li><code>CXL이 곧 JBOM</code>은 아님</li>
+</ul>
+</li>
+</ul>
+<h4 id="공식-제품-단계">공식 제품 단계<a class="heading-link" href="#공식-제품-단계" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>Direct Attached Memory<ul>
+<li>용량: 256GB~4TB</li>
+<li>Form factor: E3.S·AIC</li>
+<li>특정 server에 직접 연결해 memory capacity 확장</li>
+</ul>
+</li>
+<li>Switchless Pooled Memory<ul>
+<li>용량: 1TB~20TB</li>
+<li>여러 server가 memory pool 공유</li>
+<li>외부 CXL switch 없이 pooling하는 독자 구조 제시</li>
+</ul>
+</li>
+<li>JBOM Memory Appliance<ul>
+<li>용량: 수십 TB~PB 규모를 목표로 제시</li>
+<li>Enterprise AI·database workload 대상</li>
+<li>대규모 dataset을 DRAM tier에 둘 수 있게 하는 방향</li>
+</ul>
+</li>
+<li>NMC<ul>
+<li>Near Memory Computing</li>
+<li>Memory-intensive computation을 memory 가까이 배치</li>
+<li>Data movement·latency·energy 감소 목표</li>
+</ul>
+</li>
+</ul>
+<h4 id="면접용-해석-4">면접용 해석<a class="heading-link" href="#면접용-해석-4" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>해결하려는 문제<ul>
+<li>AI·database에서 GPU/CPU 연산 능력만 높여도 data 공급이 느리면 idle 발생</li>
+<li>Server local DRAM의 용량·확장 한계</li>
+<li>Storage에서 반복적으로 data를 가져오는 overhead</li>
+</ul>
+</li>
+<li>Primemas 접근<ul>
+<li>CXL로 DRAM capacity를 확장·pooling</li>
+<li>Falcon 기반 controller가 memory와 host 사이 data movement 관리</li>
+<li>JBOM으로 여러 memory module을 appliance 수준으로 구성</li>
+</ul>
+</li>
+<li>지원동기 연결<ul>
+<li>단순히 <code>메모리를 많이 붙이는 제품</code>이 아님</li>
+<li>AI system의 data bottleneck과 memory utilization을 개선하려는 infrastructure solution</li>
+</ul>
+</li>
+</ul>
+<h4 id="피해야-할-단정">피해야 할 단정<a class="heading-link" href="#피해야-할-단정" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>CXL이 모든 경우 latency를 낮춘다고 단정 금지<ul>
+<li>직접 연결된 local DRAM보다 protocol·topology overhead가 있을 수 있음</li>
+<li>장점은 capacity, pooling, utilization, tiering 관점까지 함께 설명</li>
+</ul>
+</li>
+<li>CXL이 HBM을 대체한다고 단정 금지<ul>
+<li>HBM: accelerator 인접 고대역폭 memory</li>
+<li>CXL memory: capacity expansion·pooling·tiering 중심</li>
+</ul>
+</li>
+<li>JBOM이 현재 회사 매출 대부분이라고 단정 금지<ul>
+<li>공개 매출 구성 자료 미확인</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h3 id="12-7-reconfigurable-hardware에서-확인한-것">12-7. Reconfigurable Hardware에서 확인한 것<a class="heading-link" href="#12-7-reconfigurable-hardware에서-확인한-것" aria-label="이 절 링크">#</a></h3>
+<p>출처: <a href="https://www.primemas.com/products/hardware.php">Primemas Reconfigurable Hardware</a></p>
+<h4 id="공식-확인-5">공식 확인<a class="heading-link" href="#공식-확인-5" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>Emulation Hardware<ul>
+<li>소수 Hublet + 다수 Kameleon 구성</li>
+<li>Pre-silicon prototype·emulation</li>
+<li>Fabrication 전 validation·performance 확인</li>
+<li>AIC 또는 server chassis 형태</li>
+</ul>
+</li>
+<li>Bespoke Hardware<ul>
+<li>Hublet + 다수 Kameleon 구성</li>
+<li>특정 workload용 hardware 구성</li>
+<li>Software API·Bitlet 기반 사용 방향</li>
+<li>AIC 또는 custom board</li>
+</ul>
+</li>
+<li>Prototyping<ul>
+<li>Hublet + 1~2개 Kameleon 구성</li>
+<li>CXL-enabled FPGA-SoC</li>
+<li>Large memory를 활용한 prototype</li>
+<li>Custom board 형태</li>
+</ul>
+</li>
+</ul>
+<h4 id="보드-시스템-검증-직무-관점의-해석">보드·시스템 검증 직무 관점의 해석<a class="heading-link" href="#보드-시스템-검증-직무-관점의-해석" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>고객 요구 분석<ul>
+<li>Accelerator가 필요한 bandwidth·latency·memory capacity 파악</li>
+<li>Host·Falcon·Kameleon 사이 interface 정의</li>
+</ul>
+</li>
+<li>PoC 구현<ul>
+<li>RTL integration</li>
+<li>IP wrapper·register map</li>
+<li>Clock·reset·interrupt 연결</li>
+<li>Firmware·driver·API 연동</li>
+</ul>
+</li>
+<li>FPGA 검증<ul>
+<li>Synthesis·implementation</li>
+<li>Timing closure</li>
+<li>Resource usage</li>
+<li>Functional·performance test</li>
+</ul>
+</li>
+<li>Board 검증<ul>
+<li>Power·clock·reset·boot 확인</li>
+<li>PCIe/CXL·DDR·peripheral link 확인</li>
+<li>ILA·logic analyzer·oscilloscope 활용</li>
+</ul>
+</li>
+<li>고객 대응<ul>
+<li>Demo</li>
+<li>고객 환경 issue 재현</li>
+<li>HW·SW·board 원인 분리</li>
+<li>내부 FPGA·design·SW team과 협업</li>
+</ul>
+</li>
+</ul>
+<h4 id="현재-직무-추정-결론">현재 직무 추정 결론<a class="heading-link" href="#현재-직무-추정-결론" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>가장 가능성 높은 방향<ul>
+<li>FPGA/보드·시스템 검증 직무</li>
+<li>Kameleon 기반 prototype·integration·board validation</li>
+</ul>
+</li>
+<li>함께 열어둘 가능성<ul>
+<li>Falcon/CXL board validation</li>
+<li>Customer accelerator integration</li>
+<li>FPGA RTL·implementation support</li>
+</ul>
+</li>
+<li>아직 미확인<ul>
+<li>RTL 설계 비중</li>
+<li>PCB 설계 자체를 하는지, board bring-up 중심인지</li>
+<li>고객 onsite 대응 빈도</li>
+<li>CXL protocol 검증 비중</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h3 id="12-8-sdk-api-보안에서-확인한-것">12-8. SDK·API·보안에서 확인한 것<a class="heading-link" href="#12-8-sdk-api-보안에서-확인한-것" aria-label="이 절 링크">#</a></h3>
+<p>출처: <a href="https://www.primemas.com/technologies/technologies.php">Primemas 핵심 기술</a></p>
+<h4 id="공식-확인-6">공식 확인<a class="heading-link" href="#공식-확인-6" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>개발 환경<ul>
+<li>Comprehensive SDK</li>
+<li>Simple API</li>
+<li>Modular software platform</li>
+<li>Development tools</li>
+</ul>
+</li>
+<li>Kameleon 연계<ul>
+<li>FPGA를 활용한 prototype</li>
+<li>Workload acceleration</li>
+<li>Field upgrade</li>
+</ul>
+</li>
+<li>Memory 확장 범위<ul>
+<li>256GB direct attached memory</li>
+<li>Multi-TB pooled memory</li>
+<li>Hundreds-of-TB JBOM 방향</li>
+</ul>
+</li>
+<li>보안<ul>
+<li>Hardware root of trust</li>
+<li>End-to-end encryption</li>
+</ul>
+</li>
+<li>CXL<ul>
+<li>CXL 3.0+ 기반 solution과 switchless pooled memory 제시</li>
+</ul>
+</li>
+</ul>
+<h4 id="면접용-해석-5">면접용 해석<a class="heading-link" href="#면접용-해석-5" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>Primemas가 파는 것은 chip만이 아님<ul>
+<li>Board·firmware·SDK·API를 포함한 platform 접근</li>
+</ul>
+</li>
+<li>보드·시스템 검증 직무에게 필요한 시야<ul>
+<li>RTL만 확인해서 끝나지 않음</li>
+<li>Register·driver·API·application까지 연결해 고객이 실제로 사용할 수 있어야 함</li>
+</ul>
+</li>
+<li>지원자 경험 연결<ul>
+<li>Zynq PS/PL 통합</li>
+<li>RISC-V SoC의 bus·register·firmware 연동</li>
+<li>Embedded peripheral control</li>
+<li>PC tool·UART·board validation</li>
+</ul>
+</li>
+</ul>
+<h4 id="쓸-수-있는-표현-2">쓸 수 있는 표현<a class="heading-link" href="#쓸-수-있는-표현-2" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li><code>공식 자료에서 SDK와 API까지 함께 강조하는 것을 보고, 이 직무도 RTL 단독보다 HW/SW 통합과 고객 사용 환경의 안정화가 중요하다고 판단했습니다.</code></li>
+</ul>
+<hr>
+<h3 id="12-9-cxl-제품-상용화-흐름-조사">12-9. CXL 제품 상용화 흐름 조사<a class="heading-link" href="#12-9-cxl-제품-상용화-흐름-조사" aria-label="이 절 링크">#</a></h3>
+<h4 id="2025-06-24-cxl-3-0-제품-고객-sample-발표">2025-06-24: CXL 3.0 제품 고객 sample 발표<a class="heading-link" href="#2025-06-24-cxl-3-0-제품-고객-sample-발표" aria-label="이 절 링크">#</a></h4>
+<p>출처: <a href="https://www.primemas.com/company/press.php?category=0&code=press&idx=72&page=2&ptype=view">Primemas CXL 3.0 고객 sample 발표</a></p>
+<ul>
+<li>공식 발표 내용<ul>
+<li>CXL 3.0 SoC·controller engineering sample 발표</li>
+<li>일부 strategic customer·partner에 sample과 development board 제공</li>
+<li>Micron CXL AVL 협력 언급</li>
+</ul>
+</li>
+<li>공개된 구성<ul>
+<li>1×1 Hublet E3.S: 최대 512GB</li>
+<li>2×2 Hublet AIC/CEM: 최대 2TB</li>
+<li>4×4 Hublet 1U appliance: 최대 8TB</li>
+</ul>
+</li>
+<li>의미<ul>
+<li>2025년에는 engineering sample·development board 단계가 공식 확인됨</li>
+<li>CXL controller와 board를 실제 customer evaluation으로 넘기는 단계</li>
+</ul>
+</li>
+<li>주의<ul>
+<li>Sample 제공 = 대규모 매출·양산 완료는 아님</li>
+</ul>
+</li>
+</ul>
+<h4 id="2026-04-06-samsung-etri와-초거대용량-cxl-공동-개발-발표">2026-04-06: Samsung·ETRI와 초거대용량 CXL 공동 개발 발표<a class="heading-link" href="#2026-04-06-samsung-etri와-초거대용량-cxl-공동-개발-발표" aria-label="이 절 링크">#</a></h4>
+<p>출처: <a href="https://www.primemas.com/company/press.php?code=press&idx=79&page=1&ptype=view">Primemas Samsung·ETRI CXL 공동 개발 발표</a></p>
+<ul>
+<li>공식 발표 내용<ul>
+<li>Primemas·Samsung Electronics·ETRI 공동 개발 착수</li>
+<li>CXL 기반 초거대용량 memory solution</li>
+<li>Memory-centric computing architecture의 실제 system 구현 목표</li>
+<li>역할 결합 방향<ul>
+<li>Primemas: Chiplet CXL controller·SoC와 system integration</li>
+<li>Samsung: 대용량 DRAM·memory 기술</li>
+<li>ETRI: Architecture·system 연구 역량</li>
+</ul>
+</li>
+<li>2024-08 Primemas·Samsung advanced CXL solution 공동 R&amp;D MOU에서 시작</li>
+<li>2026년 ETRI가 합류하며 초거대용량 memory system 개발로 범위 확대</li>
+</ul>
+</li>
+<li>의미<ul>
+<li>CXL controller 단품보다 memory·controller·system을 묶은 solution으로 확장</li>
+<li>Memory pooling·fabric·system integration 검증 역량이 중요해지는 구조</li>
+<li>회사 단독 홍보 concept가 아니라 memory vendor·research institute와 공동 개발 단계</li>
+</ul>
+</li>
+<li>주의<ul>
+<li><code>공동 개발 착수</code>이지 제품 개발 완료·양산 완료는 아님</li>
+<li>3사의 상세 분담과 상용 제품 사양은 공개 범위가 제한적</li>
+</ul>
+</li>
+</ul>
+<h4 id="2026-05-29-cxl-jbom-양산-공급-계획-발표">2026-05-29: CXL JBOM 양산 공급 계획 발표<a class="heading-link" href="#2026-05-29-cxl-jbom-양산-공급-계획-발표" aria-label="이 절 링크">#</a></h4>
+<p>출처: <a href="https://www.primemas.com/company/press.php?category=0&code=press&idx=97&page=1&ptype=view">Primemas CXL JBOM 양산 공급 발표</a></p>
+<ul>
+<li>공식 발표·기사 내용<ul>
+<li>2026년 하반기 Micron 대상 CXL JBOM 양산 공급 계획 발표</li>
+<li>AIC에 memory controller와 DDR memory 구성</li>
+<li>Controller:memory 구성 비율 4:16 언급</li>
+<li>DDR 256GB 기준 card당 최대 4TB 언급</li>
+<li>여러 card를 CXL로 연결해 최대 120TB 구성 언급</li>
+<li>다음 해 240TB roadmap 언급</li>
+<li>미국 DOE 산하 연구소에 최종 공급 예정이라는 내용</li>
+<li>Samsung과 차세대 CXL memory 공동 개발 언급</li>
+</ul>
+</li>
+<li>의미<ul>
+<li>2025 customer sample → 2026 양산 공급 계획으로 단계가 진전된 흐름</li>
+<li>CXL memory가 단순 연구 concept가 아니라 commercialization을 추진하는 주력 축임을 뒷받침</li>
+</ul>
+</li>
+<li>주의<ul>
+<li>기사 시점의 <code>예정·계획</code>임</li>
+<li>실제 납품 완료 수량·매출·고객 비중은 공개 자료에서 확인되지 않음</li>
+<li>면접에서는 <code>양산 공급을 발표했다</code>로 표현</li>
+</ul>
+</li>
+</ul>
+<h4 id="2026-06-15-pre-icon-선정-발표">2026-06-15: Pre-ICON 선정 발표<a class="heading-link" href="#2026-06-15-pre-icon-선정-발표" aria-label="이 절 링크">#</a></h4>
+<p>출처: <a href="https://www.primemas.com/company/press.php?category=0&code=press&idx=99&ptype=view">Primemas Pre-ICON 선정 발표</a></p>
+<ul>
+<li>공식 발표 내용<ul>
+<li>CXL memory expansion solution과 Hublet SoC platform의 사업성·기술력 관련 선정 내용</li>
+</ul>
+</li>
+<li>의미<ul>
+<li>회사가 CXL memory와 Hublet platform을 병렬적인 핵심 사업 축으로 대외 제시</li>
+</ul>
+</li>
+<li>주의<ul>
+<li>선정 자체와 실제 제품 revenue·market share는 별개</li>
+</ul>
+</li>
+</ul>
+<h4 id="시간순-결론">시간순 결론<a class="heading-link" href="#시간순-결론" aria-label="이 절 링크">#</a></h4>
+<ul>
+<li>2025-06<ul>
+<li>CXL 3.0 engineering sample·development board·customer evaluation</li>
+</ul>
+</li>
+<li>2026-04<ul>
+<li>Samsung·ETRI와 초거대용량 CXL memory system 공동 개발 착수</li>
+</ul>
+</li>
+<li>2026-05<ul>
+<li>CXL JBOM 양산 공급 계획 발표</li>
+</ul>
+</li>
+<li>2026-06<ul>
+<li>CXL memory + Hublet platform commercialization 가능성 대외 인정</li>
+</ul>
+</li>
+<li>안전한 면접 표현<ul>
+<li><code>공식 발표를 보면 CXL 제품은 sample과 customer evaluation을 거쳐 양산 공급을 추진하는 단계로 보았습니다.</code></li>
+</ul>
+</li>
+<li>위험한 면접 표현<ul>
+<li><code>이미 Micron에 대량 납품해 큰 매출을 내고 있습니다.</code></li>
+</ul>
+</li>
+</ul>
+<hr>
+<h3 id="12-13-공개-자료만으로-확인하지-못한-것">12-13. 공개 자료만으로 확인하지 못한 것<a class="heading-link" href="#12-13-공개-자료만으로-확인하지-못한-것" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>제안받은 정확한 직무명·JD</li>
+<li>해당 팀이 SW / FPGA / Design / Implementation / Verification 중 어디에 속하는지</li>
+<li>Kameleon의 구체 FPGA architecture·logic capacity·vendor tool flow</li>
+<li>Falcon-1과 Kameleon 사이 D2D interface의 상세 protocol</li>
+<li>실제 customer project에서 보드·시스템 검증 직무의 업무 비중</li>
+<li>PCB 회로 설계를 직접 하는지, 기존 board bring-up·rework 중심인지</li>
+<li>제품별 현재 매출·고객 비중</li>
+<li>JBOM 실제 누적 출하량</li>
+<li>따라서 면접에서는 위 내용을 추측으로 단정하지 말고 역질문으로 확인</li>
+</ul>
+<hr>
+<hr>
+<h2 id="13-참고-자료">13. 참고 자료<a class="heading-link" href="#13-참고-자료" aria-label="이 절 링크">#</a></h2>
+<ul>
+<li><a href="https://www.primemas.com/company/about.php">Primemas 회사 소개</a></li>
+<li><a href="https://www.primemas.com/products/products.php">Primemas 공식 제품 개요</a></li>
+<li><a href="https://www.primemas.com/products/falcon.php">Primemas Falcon-1</a></li>
+<li><a href="https://www.primemas.com/products/kameleon.php">Primemas Kameleon</a></li>
+<li><a href="https://www.primemas.com/products/hardware.php">Primemas Reconfigurable Hardware</a></li>
+<li><a href="https://www.primemas.com/technologies/technologies.php">Primemas 핵심 기술·SDK·CXL</a></li>
+<li><a href="https://www.primemas.com/products/data.php">Primemas AI Data Infrastructure Solutions</a></li>
+<li><a href="https://www.primemas.com/company/press.php?category=0&code=press&idx=72&page=2&ptype=view">Primemas CXL 3.0 고객 sample 발표</a></li>
+<li><a href="https://www.primemas.com/company/press.php?code=press&idx=79&page=1&ptype=view">Primemas Samsung·ETRI CXL 공동 개발 발표</a></li>
+<li><a href="https://www.primemas.com/company/press.php?category=0&code=press&idx=97&page=1&ptype=view">Primemas CXL JBOM 양산 공급 발표</a></li>
+<li><a href="https://www.primemas.com/company/press.php?category=0&code=press&idx=99&ptype=view">Primemas Pre-ICON 선정 발표</a></li>
+<li><a href="https://www.primemas.com/company/press.php?code=press&idx=74&page=2&ptype=view">Primemas Hublet·Falcon·Kameleon 설명</a></li>
+<li><a href="https://www.primemas.com/company/about.php">Primemas 회사 소개: Falcon D2D 설명</a></li>
+<li><a href="https://chipletsummit.com/proceeding_files/a0qVV000000Jrmz/20250122_A-102_Ilyadis.PDF">Primemas·Achronix Falcon-1 발표자료: BoW D2D</a></li>
+<li><a href="https://pcisig.com/what-pci-express-pcie-architecture">PCI-SIG PCI Express Architecture</a></li>
+<li><a href="https://pcisig.com/specification-overview/pci-express-base">PCI-SIG PCI Express Base Specification 개요</a></li>
+<li><a href="https://computeexpresslink.org/wp-content/uploads/2024/03/CXL_An-Introduction-to-CXL-Technology-Webinar.pdf">CXL Consortium CXL Introduction</a></li>
+<li><a href="https://computeexpresslink.org/wp-content/uploads/2023/12/CXL_3.0_white-paper_FINAL-1.pdf">CXL 3.0 Memory Pooling·Sharing White Paper</a></li>
+<li><a href="https://www.uciexpress.org/specifications">UCIe Consortium Specification 개요</a></li>
+<li><a href="https://www.uciexpress.org/why-choose-us">UCIe Consortium 공식 소개</a></li>
+<li><a href="https://www.opencompute.org/chiplets/28/bunch-of-wires-bow-r1-specification">OCP BoW PHY Specification</a></li>
+<li><a href="https://www.opencompute.org/chiplets/25/transaction-and-link-layer-specification-for-bunch-of-wires-bow-interfaces">OCP BoW Transaction·Link Layer</a></li>
+</ul>
+<hr>
+<h2 id="2-확인된-사실">2. 확인된 사실<a class="heading-link" href="#2-확인된-사실" aria-label="이 절 링크">#</a></h2>
+<ul>
+<li>최초 지원 직무는 SoC Design Verification Engineer였다.</li>
+<li>설계검증 서류 탈락 후 회사가 전화로 다른 직무 면접 의사를 물었다.</li>
+<li>통화 중 <code>HW</code>, <code>FPGA</code>, <code>PCB</code>, <code>납땜 경험</code>이 언급됐다.</li>
+<li>현직자에게 들은 기술 조직 구분은 <code>SW / FPGA / Design / Implementation / Verification</code>이다.</li>
+<li>면접 안내에는 구체적인 직무명과 JD가 적혀 있지 않다.</li>
+<li>면접은 제출한 이력서와 포트폴리오를 보면서 경험을 하나씩 질문하는 방식으로 예상된다.</li>
+</ul>
+<h2 id="6-아직-확정되지-않은-부분">6. 아직 확정되지 않은 부분<a class="heading-link" href="#6-아직-확정되지-않은-부분" aria-label="이 절 링크">#</a></h2>
+<ul>
+<li>FPGA RTL 신규 설계와 기존 RTL 통합 중 어느 비중이 큰지</li>
+<li>ASIC prototyping, 제품 validation, application 개발 중 무엇이 중심인지</li>
+<li>직접 PCB schematic/layout까지 담당하는지, 제작된 PCB를 조립·수정·검증하는 역할인지</li>
+<li>고객 대응과 기술 시연이 포함된 FAE 성격인지</li>
+<li>주로 사용하는 FPGA vendor와 device가 Xilinx/AMD인지 Intel인지</li>
+<li>업무에서 Verilog, C/C++, Python 중 어떤 역량을 가장 중요하게 보는지</li>
+</ul>
+<p>따라서 면접에서는 직무를 아는 척 단정하지 않고, FPGA RTL과 실제 board 통합 양쪽에 관심이 있다는 태도로 접근한다.</p>
+<h2 id="7-면접-초반에-확인할-질문">7. 면접 초반에 확인할 질문<a class="heading-link" href="#7-면접-초반에-확인할-질문" aria-label="이 절 링크">#</a></h2>
+<blockquote>
+<p>전화로 FPGA와 PCB, 납땜 관련 경험을 말씀해 주셨는데, 이번 포지션이 FPGA RTL 개발 중심인지, 아니면 FPGA board 기반 prototype과 application·validation 업무까지 포함하는 직무인지 궁금합니다.</p>
+</blockquote>
+<p>추가로 기회가 있으면 다음을 확인한다.</p>
+<ul>
+<li>입사 후 신입이 처음 담당하게 되는 업무는 무엇인가?</li>
+<li>RTL 설계, board bring-up, 고객 지원의 업무 비중은 어느 정도인가?</li>
+<li>FPGA로 자체 제품을 개발하는지, ASIC/IP prototype을 구현하는지?</li>
+</ul>
+<h2 id="8-지원자-포지셔닝">8. 지원자 포지셔닝<a class="heading-link" href="#8-지원자-포지셔닝" aria-label="이 절 링크">#</a></h2>
+<h3 id="강조할-강점">강조할 강점<a class="heading-link" href="#강조할-강점" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>RTL을 simulation에서 끝내지 않고 실제 FPGA board까지 구현한 경험</li>
+<li>Camera–BRAM–영상처리–LCD의 전체 data path를 통합한 경험</li>
+<li>AXI/APB/DMA/UART를 포함한 SoC 구조 이해</li>
+<li>Python golden model, testbench, FPGA 실물 동작까지 연결한 검증 경험</li>
+<li>Hardware와 software 사이의 interface를 함께 다뤄본 경험</li>
+<li>문제 발생 시 waveform, ILA, signal timing과 실제 출력 결과를 함께 확인한 경험</li>
+</ul>
+<h3 id="과장하지-않을-부분">과장하지 않을 부분<a class="heading-link" href="#과장하지-않을-부분" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>전문적인 PCB 양산 설계 경험이 있다고 표현하지 않는다.</li>
+<li>납땜 경험은 실제로 작업한 부품과 확인 방법까지만 말한다.</li>
+<li>FPGA timing closure 전문가라고 표현하지 않고, 실제 사용한 constraint와 timing 확인 경험을 기준으로 말한다.</li>
+<li>제안 직무가 FPGA Solutions라고 확정된 것처럼 말하지 않는다.</li>
+</ul>
+<h2 id="9-왜-다른-직무-제안을-수락했는가-답변">9. “왜 다른 직무 제안을 수락했는가?” 답변<a class="heading-link" href="#9-왜-다른-직무-제안을-수락했는가-답변" aria-label="이 절 링크">#</a></h2>
+<blockquote>
+<p>처음에는 설계검증 직무로 지원했지만, 제가 수행한 프로젝트를 돌아보면 RTL을 작성하고 simulation으로 확인하는 것뿐 아니라 FPGA에 구현해 camera, LCD, UART 같은 실제 주변장치와 연결하고 문제를 디버깅하는 과정에 강점과 흥미가 있었습니다. 특히 영상처리 프로젝트와 RISC-V SoC 프로젝트에서 HW/SW를 통합하고 실제 board에서 end-to-end 동작을 확인한 경험이 있습니다. 그래서 FPGA와 board를 함께 다루는 직무라면 기존 경험을 더 직접적으로 활용하면서 RTL 설계와 시스템 디버깅 역량을 함께 발전시킬 수 있다고 판단해 면접 제안을 수락했습니다.</p>
+</blockquote>
+<h3 id="짧은-버전">짧은 버전<a class="heading-link" href="#짧은-버전" aria-label="이 절 링크">#</a></h3>
+<blockquote>
+<p>프로젝트를 하면서 RTL 자체보다 RTL을 FPGA에 올리고 주변장치와 연결해 실제 시스템으로 동작시키는 과정에 강점과 흥미가 있다는 것을 알게 됐습니다. 그래서 FPGA와 board 통합 중심의 직무라면 제 경험을 더 직접적으로 활용할 수 있다고 생각했습니다.</p>
+</blockquote>
+<h2 id="10-준비-우선순위">10. 준비 우선순위<a class="heading-link" href="#10-준비-우선순위" aria-label="이 절 링크">#</a></h2>
+<ol>
+<li>포트폴리오에 포함된 9개 프로젝트: 모두 같은 깊이로 준비</li>
+<li>FPGA flow: RTL → simulation → synthesis → implementation → timing → bitstream → board debug</li>
+<li>CDC, reset, BRAM, FIFO, double buffering, handshake</li>
+<li>AXI, AXI-Lite, AXI-Stream, APB, UART, SPI, I2C</li>
+<li>XDC와 clock/reset constraint, setup/hold 및 timing report 기초</li>
+<li>FPGA board bring-up과 ILA·oscilloscope·logic analyzer 활용</li>
+<li>PCB·납땜의 실제 경험과 short/open 확인 방법</li>
+<li>이력서에만 언급된 경험은 30초 설명과 본인 역할·결과 수준으로 준비</li>
+<li>UVM은 이력서와 포트폴리오에 적힌 범위만 정확하게 방어</li>
+</ol>
+<h2 id="11-최종-전략">11. 최종 전략<a class="heading-link" href="#11-최종-전략" aria-label="이 절 링크">#</a></h2>
+<p>면접 준비의 기준 직무는 다음과 같이 잡는다.</p>
+<blockquote>
+<p><strong>FPGA RTL을 실제 보드에 구현하고, 주변장치와 소프트웨어를 통합하며, simulation과 계측 장비를 이용해 시스템을 검증·디버깅하는 주니어 FPGA 엔지니어</strong></p>
+</blockquote>
+<p>JD가 확인되기 전까지는 이 가설을 기준으로 준비하되, 면접 초반에 실제 업무 범위를 확인한 뒤 답변의 중심을 RTL 설계, board validation 또는 application support 중 해당 방향으로 조정한다.</p>
+</article></div>
+  </main>
+  <button class="back-to-top" type="button" data-back-to-top aria-label="맨 위로">↑</button>
+  <script src="assets/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,882 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="PCIe, CXL, DDR, Chiplet, D2D, BoW, UCIe를 연결 위치와 역할로 구분합니다.">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/styles.css">
+  <title>고속 인터페이스와 메모리 · 프라임마스 면접 준비</title>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">Interview Notes</a>
+    <button class="menu-button" type="button" data-menu-button aria-label="메뉴 열기" aria-expanded="false">메뉴</button>
+    <nav class="desktop-nav" data-nav aria-label="주요 메뉴"><a href="index.html">홈</a><a href="company-role.html">회사·직무</a><a href="portfolio.html">포트폴리오</a><a href="board-validation.html">보드·양산</a><a href="interfaces.html" aria-current="page">인터페이스</a><a href="riscv-plic.html">RISC-V</a><a href="uvm-dv.html">UVM·DV</a><a href="practice.html">실전 답변</a></nav>
+  </header>
+  <main class="page-shell">
+    <section class="page-hero">
+      <p class="eyebrow">PCIe · CXL · Chiplet</p>
+      <h1>고속 인터페이스와 메모리</h1>
+      <p class="lede">PCIe, CXL, DDR, Chiplet, D2D, BoW, UCIe를 연결 위치와 역할로 구분합니다.</p>
+    </section>
+    <div class="article-layout"><aside class="page-toc" aria-label="페이지 목차"><strong>이 페이지</strong><a href="#2-2-프라임마스-시스템의-실제-연결-구조">2-2. 프라임마스 시스템의 실제 연결 구조</a><a href="#2-3-chip-die-package-chiplet">2-3. Chip·Die·Package·Chiplet</a><a href="#2-4-d2d-die-to-die-interface">2-4. D2D: Die-to-Die Interface</a><a href="#2-5-bow-bunch-of-wires">2-5. BoW: Bunch of Wires</a><a href="#2-6-ucie-universal-chiplet-interconnect-express">2-6. UCIe: Universal Chiplet Interconnect Express</a><a href="#2-7-pcie-peripheral-component-interconnect-express">2-7. PCIe: Peripheral Component Interconnect Express</a><a href="#2-8-cxl과-pcie의-관계">2-8. CXL과 PCIe의 관계</a><a href="#2-9-전체-기술-관계-최종-정리">2-9. 전체 기술 관계 최종 정리</a><a href="#2-10-falcon-kameleon의-사업적-기술적-장점">2-10. Falcon + Kameleon의 사업적·기술적 장점</a><a href="#pcie-보드-검증-관점">PCIe 보드 검증 관점</a><a href="#ddr-메모리-검증">DDR 메모리 검증</a></aside><article class="prose"><blockquote>
+<p><strong>구분 기준</strong><br>PCIe·CXL은 보드·시스템 연결, D2D는 패키지 내부 die 연결, BoW·UCIe는 D2D 구현 규격이다. 연결 위치와 protocol semantics를 섞지 않는다.</p>
+</blockquote>
+<hr>
+<h2 id="2-2-프라임마스-시스템의-실제-연결-구조">2-2. 프라임마스 시스템의 실제 연결 구조<a class="heading-link" href="#2-2-프라임마스-시스템의-실제-연결-구조" aria-label="이 절 링크">#</a></h2>
+<h3 id="가장-중요한-그림">가장 중요한 그림<a class="heading-link" href="#가장-중요한-그림" aria-label="이 절 링크">#</a></h3>
+<p><img src="assets/primemas-interface-hierarchy.png" alt="프라임마스 PCIe·CXL·D2D·BoW·UCIe 관계"></p>
+<ul>
+<li>그림 읽는 순서<ul>
+<li>Host–Falcon: Board/System 수준의 PCIe·CXL</li>
+<li>Falcon–Kameleon: 하나의 package 내부 D2D</li>
+<li>BoW·UCIe: D2D를 구현하는 규격</li>
+<li>공개 Falcon-1 자료: BoW</li>
+<li>UCIe: 업계 표준이지만 Falcon 적용 여부는 별도 확인</li>
+</ul>
+</li>
+</ul>
+<pre><code class="language-text">Server Host / CPU
+      │
+      │ PCIe PHY 기반 CXL Link
+      │ - CXL.io
+      │ - CXL.cache
+      │ - CXL.mem
+      ▼
+Falcon-1 / Hublet
+┌────────────────────────────────────┐
+│ CPU Cluster                        │
+│ NoC / AXI·APB Infrastructure       │
+│ DDR Memory Controller              │
+│ CXL / PCIe / Peripheral I/O        │
+│ Security / Resource Scheduler      │
+│ Boot / Firmware / SDK·API          │
+└────────────────┬───────────────────┘
+                 │
+                 │ On-package D2D
+                 │ 공개 Falcon-1 자료: BoW
+                 ▼
+Kameleon FPGA Chiplet
+┌────────────────────────────────────┐
+│ 고객별 Accelerator RTL             │
+│ Wrapper / Register / Interrupt     │
+│ Streaming / DMA Data Path          │
+└────────────────────────────────────┘
+</code></pre>
+<h3 id="interface를-계층별로-구분">Interface를 계층별로 구분<a class="heading-link" href="#interface를-계층별로-구분" aria-label="이 절 링크">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>구분</th>
+<th>연결 위치</th>
+<th>하는 일</th>
+<th>프라임마스에서의 예</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>PCIe</td>
+<td>Board·system</td>
+<td>일반 고속 I/O transaction</td>
+<td>Host가 device 탐색·설정·DMA</td>
+</tr>
+<tr>
+<td>CXL</td>
+<td>Board·system</td>
+<td>PCIe 기반 I/O + cache·memory semantics</td>
+<td>Host–Falcon CXL memory</td>
+</tr>
+<tr>
+<td>D2D</td>
+<td>하나의 package 내부</td>
+<td>Die와 die 사이 고속 연결</td>
+<td>Falcon–Kameleon·고객 chiplet</td>
+</tr>
+<tr>
+<td>BoW</td>
+<td>D2D 구현 규격</td>
+<td>Short-reach parallel PHY·link</td>
+<td>공개 Falcon-1 발표자료에 표시</td>
+</tr>
+<tr>
+<td>UCIe</td>
+<td>표준 D2D stack</td>
+<td>Multi-vendor chiplet interoperability</td>
+<td>업계 표준, Falcon 적용 여부는 별도 확인</td>
+</tr>
+</tbody></table></div>
+<h3 id="반드시-구분할-것">반드시 구분할 것<a class="heading-link" href="#반드시-구분할-것" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Chiplet은 부품인 <strong>die</strong></li>
+<li>D2D는 die 사이를 연결하는 <strong>통신 범주</strong></li>
+<li>BoW·UCIe는 D2D를 구현하는 <strong>규격</strong></li>
+<li>PCIe·CXL은 system 또는 UCIe 위에서 전달할 수 있는 <strong>protocol·semantics</strong></li>
+<li>CXL과 UCIe는 경쟁 기술이 아님<ul>
+<li>UCIe: package 내부 chiplet 연결</li>
+<li>CXL: cache·memory sharing semantics와 system interconnect</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="2-3-chip-die-package-chiplet">2-3. Chip·Die·Package·Chiplet<a class="heading-link" href="#2-3-chip-die-package-chiplet" aria-label="이 절 링크">#</a></h2>
+<h3 id="용어">용어<a class="heading-link" href="#용어" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Wafer<ul>
+<li>동일한 회로를 반복 제조하는 원형 silicon 기판</li>
+</ul>
+</li>
+<li>Die<ul>
+<li>Wafer를 절단한 개별 silicon 조각</li>
+<li>아직 package에 들어가기 전 bare silicon 의미로 자주 사용</li>
+</ul>
+</li>
+<li>Chip<ul>
+<li>문맥에 따라 die 또는 packaging된 IC를 모두 가리키는 일반 표현</li>
+</ul>
+</li>
+<li>Package<ul>
+<li>하나 이상의 die를 substrate·interposer에 실장하고 외부 pin·ball로 연결한 완성 부품</li>
+</ul>
+</li>
+<li>Chiplet<ul>
+<li>큰 SoC의 일부 기능을 담당하도록 설계된 재사용 가능한 작은 die</li>
+</ul>
+</li>
+<li>SiP<ul>
+<li>여러 die·chiplet을 하나의 package에 통합한 System-in-Package</li>
+</ul>
+</li>
+</ul>
+<h3 id="monolithic-soc와-chiplet-soc">Monolithic SoC와 Chiplet SoC<a class="heading-link" href="#monolithic-soc와-chiplet-soc" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">Monolithic SoC
+┌─────────────────────────────┐
+│ CPU | NoC | DDR | AI | I/O  │  하나의 큰 die
+└─────────────────────────────┘
+
+Chiplet-based SoC
+┌────────────── 하나의 package ──────────────┐
+│ Hub Die  ← D2D → FPGA Die                  │
+│    └───── ← D2D → Accelerator Die          │
+└─────────────────────────────────────────────┘
+</code></pre>
+<h3 id="chiplet의-장점">Chiplet의 장점<a class="heading-link" href="#chiplet의-장점" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Reuse<ul>
+<li>검증된 CPU·I/O·memory die를 여러 제품에 재사용</li>
+</ul>
+</li>
+<li>Process optimization<ul>
+<li>CPU, analog I/O, FPGA, accelerator를 각 기능에 적합한 공정으로 제조</li>
+</ul>
+</li>
+<li>Yield·cost<ul>
+<li>하나의 매우 큰 die보다 작은 die 여러 개가 수율에 유리할 가능성</li>
+</ul>
+</li>
+<li>Scalability<ul>
+<li>Accelerator·memory chiplet 수를 제품별로 변경</li>
+</ul>
+</li>
+<li>Time-to-market<ul>
+<li>공통 SoC 전체가 아니라 변경되는 chiplet만 개발</li>
+</ul>
+</li>
+<li>Portfolio<ul>
+<li>동일한 Falcon에 서로 다른 고객 chiplet을 연결해 파생 제품 구성</li>
+</ul>
+</li>
+</ul>
+<h3 id="chiplet의-어려움">Chiplet의 어려움<a class="heading-link" href="#chiplet의-어려움" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>D2D bandwidth·latency·power</li>
+<li>Package routing·signal integrity</li>
+<li>Power delivery·thermal</li>
+<li>Known Good Die와 조립 후 test</li>
+<li>Die 간 reset·clock·CDC</li>
+<li>Protocol·cache coherency</li>
+<li>Multi-vendor interoperability</li>
+<li>전체 system debug와 fault isolation</li>
+</ul>
+<h3 id="프라임마스-연결">프라임마스 연결<a class="heading-link" href="#프라임마스-연결" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Falcon<ul>
+<li>공통 infrastructure를 담당하는 hub chiplet</li>
+</ul>
+</li>
+<li>Kameleon<ul>
+<li>고객별로 변경되는 FPGA chiplet</li>
+</ul>
+</li>
+<li>고객 accelerator<ul>
+<li>특정 AI·database·physical AI 기능을 담당하는 custom chiplet</li>
+</ul>
+</li>
+<li>핵심 가치<ul>
+<li>Falcon은 반복 재사용</li>
+<li>고객별 차이는 Kameleon RTL 또는 accelerator chiplet로 분리</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="2-4-d2d-die-to-die-interface">2-4. D2D: Die-to-Die Interface<a class="heading-link" href="#2-4-d2d-die-to-die-interface" aria-label="이 절 링크">#</a></h2>
+<h3 id="정의">정의<a class="heading-link" href="#정의" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>하나의 package 안에 있는 die 사이의 data·control 연결</li>
+<li>Board-level PCIe보다 훨씬 짧은 거리</li>
+<li>목표<ul>
+<li>High bandwidth density</li>
+<li>Low latency</li>
+<li>Low energy per bit</li>
+<li>작은 die-edge 사용량</li>
+</ul>
+</li>
+</ul>
+<h3 id="d2d로-전달할-수-있는-정보">D2D로 전달할 수 있는 정보<a class="heading-link" href="#d2d로-전달할-수-있는-정보" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Memory read·write request와 response</li>
+<li>Streaming accelerator data</li>
+<li>Register·control transaction</li>
+<li>Interrupt·event</li>
+<li>Cache coherency message</li>
+<li>Link management·error status</li>
+</ul>
+<h3 id="일반적인-d2d-stack">일반적인 D2D stack<a class="heading-link" href="#일반적인-d2d-stack" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">SoC Protocol / On-die Bus
+       │
+Protocol·Transaction Layer
+       │
+Link Layer
+- Framing
+- Flow control
+- CRC / Retry
+       │
+PHY
+- TX/RX
+- Lane
+- Clock
+- Training·Calibration
+       │
+Package Bump / Substrate / Interposer
+       │
+상대 Chiplet
+</code></pre>
+<h3 id="fpga-보드-시스템-검증-직무가-확인할-항목">FPGA/보드·시스템 검증 직무가 확인할 항목<a class="heading-link" href="#fpga-보드-시스템-검증-직무가-확인할-항목" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Power·clock·reset sequence</li>
+<li>Link initialization·training</li>
+<li>Lane mapping·lane reversal·repair</li>
+<li>Data width·endianness</li>
+<li>Credit·flow control</li>
+<li>CRC·retry·timeout</li>
+<li>Backpressure</li>
+<li>Peak·sustained bandwidth</li>
+<li>Round-trip latency</li>
+<li>Clock domain crossing</li>
+<li>Error injection·recovery</li>
+<li>FPGA wrapper·register map</li>
+<li>Falcon memory와 DMA data path</li>
+</ul>
+<h3 id="면접용-한-줄">면접용 한 줄<a class="heading-link" href="#면접용-한-줄" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>D2D<ul>
+<li>Chiplet이라는 여러 die가 하나의 SoC처럼 동작하도록 연결하는 on-package high-bandwidth·low-latency interface</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="2-5-bow-bunch-of-wires">2-5. BoW: Bunch of Wires<a class="heading-link" href="#2-5-bow-bunch-of-wires" aria-label="이 절 링크">#</a></h2>
+<h3 id="정의-2">정의<a class="heading-link" href="#정의-2" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>OCP ODSA가 공개한 chiplet D2D 규격</li>
+<li>Short-reach on-package interconnect</li>
+<li>PHY뿐 아니라 transaction·link layer 규격도 공개</li>
+<li>비교적 넓은 package pitch와 표준 package에서도 구현 가능한 방향</li>
+</ul>
+<h3 id="이름의-의미">이름의 의미<a class="heading-link" href="#이름의-의미" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>다수의 짧은 parallel wire를 이용해 chiplet 사이 data 전송</li>
+<li>Board 밖 장거리 SerDes보다 짧은 reach에 최적화</li>
+<li>Package 내부에서 bandwidth density와 energy efficiency 확보</li>
+</ul>
+<h3 id="공개-falcon-1-자료에서-확인된-내용">공개 Falcon-1 자료에서 확인된 내용<a class="heading-link" href="#공개-falcon-1-자료에서-확인된-내용" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>D2D Interface<ul>
+<li>BoW</li>
+</ul>
+</li>
+<li>발표자료 표기<ul>
+<li>16 Gbps/lane</li>
+<li>4 channel</li>
+</ul>
+</li>
+<li>주의<ul>
+<li>제품 revision에 따라 사양이 달라질 수 있음</li>
+<li>면접에서 정확한 내부 사양으로 단정하지 않고 공개 자료 기준이라고 표현</li>
+</ul>
+</li>
+</ul>
+<h3 id="bow와-ucie">BoW와 UCIe<a class="heading-link" href="#bow와-ucie" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>공통점<ul>
+<li>둘 다 on-package D2D를 표준화</li>
+</ul>
+</li>
+<li>BoW<ul>
+<li>비교적 단순하고 구현 유연성이 높은 open chiplet PHY·link 방향</li>
+</ul>
+</li>
+<li>UCIe<ul>
+<li>PHY부터 protocol stack·software model·compliance까지 포괄</li>
+<li>Multi-vendor interoperability ecosystem을 강하게 지향</li>
+</ul>
+</li>
+<li>결론<ul>
+<li>UCIe만 chiplet 표준인 것이 아님</li>
+<li>BoW도 실제 사용되는 D2D 표준</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="2-6-ucie-universal-chiplet-interconnect-express">2-6. UCIe: Universal Chiplet Interconnect Express<a class="heading-link" href="#2-6-ucie-universal-chiplet-interconnect-express" aria-label="이 절 링크">#</a></h2>
+<h3 id="정의-3">정의<a class="heading-link" href="#정의-3" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Package 내부 chiplet 연결을 위한 open D2D standard</li>
+<li>표준화 범위<ul>
+<li>D2D PHY</li>
+<li>D2D Adapter</li>
+<li>Protocol mapping</li>
+<li>Software model</li>
+<li>Compliance·interoperability</li>
+</ul>
+</li>
+</ul>
+<h3 id="ucie-stack">UCIe stack<a class="heading-link" href="#ucie-stack" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">상위 Protocol
+├─ PCIe
+├─ CXL
+└─ Streaming / Vendor-defined Protocol
+            │
+UCIe D2D Adapter
+- Flit framing
+- CRC
+- Retry
+- Flow control
+            │
+UCIe PHY
+- Lane·Clock
+- Link training
+- Standard / Advanced Package
+            │
+다른 Chiplet
+</code></pre>
+<h3 id="ucie의-핵심-장점">UCIe의 핵심 장점<a class="heading-link" href="#ucie의-핵심-장점" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>서로 다른 vendor의 chiplet 연결을 위한 공통 규격</li>
+<li>Chiplet 재사용과 ecosystem 형성</li>
+<li>PCIe·CXL protocol 재활용</li>
+<li>Standard package와 advanced package 지원</li>
+<li>Link initialization·reliability·manageability·DFx 표준화</li>
+<li>2D·2.5D뿐 아니라 최신 규격에서 3D packaging 방향 지원</li>
+</ul>
+<h3 id="ucie에서-알아둘-계층">UCIe에서 알아둘 계층<a class="heading-link" href="#ucie에서-알아둘-계층" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Protocol Layer<ul>
+<li>PCIe·CXL·streaming transaction 의미</li>
+</ul>
+</li>
+<li>D2D Adapter<ul>
+<li>Protocol을 flit로 만들고 CRC·retry 등 reliability 담당</li>
+</ul>
+</li>
+<li>PHY<ul>
+<li>실제 bump와 wire에서 bit 전송</li>
+</ul>
+</li>
+<li>Sideband<ul>
+<li>Initialization, manageability, debug, firmware update 등에 사용</li>
+</ul>
+</li>
+</ul>
+<h3 id="프라임마스-관련-주의">프라임마스 관련 주의<a class="heading-link" href="#프라임마스-관련-주의" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Primemas 공식 홈페이지<ul>
+<li>Falcon이 high-bandwidth·low-latency D2D interface를 사용한다고 설명</li>
+</ul>
+</li>
+<li>공개 Falcon-1 발표자료<ul>
+<li>D2D를 BoW로 표시</li>
+</ul>
+</li>
+<li>공개 자료에서 확인하지 못한 것<ul>
+<li>현재 Falcon-1/Kameleon link가 UCIe로 변경되었는지</li>
+<li>차기 Falcon·Kameleon의 UCIe roadmap</li>
+</ul>
+</li>
+<li>안전한 표현<ul>
+<li>UCIe는 chiplet용 대표 표준 D2D 규격</li>
+<li>공개 Falcon-1 자료상 현재 D2D는 BoW</li>
+<li>UCIe 적용 여부는 면접에서 확인</li>
+</ul>
+</li>
+<li>위험한 표현<ul>
+<li>Falcon-1은 무조건 UCIe를 사용</li>
+</ul>
+</li>
+</ul>
+<h3 id="면접-역질문">면접 역질문<a class="heading-link" href="#면접-역질문" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Falcon-1과 Kameleon 사이 D2D는 현재 BoW 기반인지, 차기 제품에서 UCIe 적용을 계획하는지</li>
+<li>보드·시스템 검증 직무가 D2D link bring-up·protocol validation까지 담당하는지</li>
+</ul>
+<hr>
+<h2 id="2-7-pcie-peripheral-component-interconnect-express">2-7. PCIe: Peripheral Component Interconnect Express<a class="heading-link" href="#2-7-pcie-peripheral-component-interconnect-express" aria-label="이 절 링크">#</a></h2>
+<h3 id="정의-4">정의<a class="heading-link" href="#정의-4" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>High-performance general-purpose serial I/O interconnect</li>
+<li>Point-to-point link</li>
+<li>Lane 수를 x1·x2·x4·x8·x16 등으로 확장</li>
+<li>각 lane은 TX differential pair와 RX differential pair를 사용</li>
+<li>Host와 accelerator·SSD·NIC·FPGA 등을 연결</li>
+</ul>
+<h3 id="주요-구성">주요 구성<a class="heading-link" href="#주요-구성" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Root Complex<ul>
+<li>CPU·memory system과 PCIe fabric의 시작점</li>
+</ul>
+</li>
+<li>Endpoint<ul>
+<li>SSD·GPU·FPGA card·CXL device 같은 장치</li>
+</ul>
+</li>
+<li>Switch<ul>
+<li>하나의 upstream을 여러 downstream port로 확장</li>
+</ul>
+</li>
+<li>Link<ul>
+<li>두 component 사이 point-to-point connection</li>
+</ul>
+</li>
+<li>Lane<ul>
+<li>Link bandwidth를 구성하는 최소 물리 단위</li>
+</ul>
+</li>
+</ul>
+<h3 id="pcie-protocol-layer">PCIe protocol layer<a class="heading-link" href="#pcie-protocol-layer" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Transaction Layer<ul>
+<li>Memory Read·Write</li>
+<li>Configuration Read·Write</li>
+<li>Completion</li>
+<li>Message</li>
+<li>TLP 생성·처리</li>
+</ul>
+</li>
+<li>Data Link Layer<ul>
+<li>Sequence number</li>
+<li>LCRC</li>
+<li>ACK/NAK</li>
+<li>Replay</li>
+</ul>
+</li>
+<li>Physical Layer<ul>
+<li>Lane</li>
+<li>Encoding·SerDes</li>
+<li>Link training</li>
+<li>LTSSM</li>
+</ul>
+</li>
+</ul>
+<h3 id="software가-pcie-device를-사용하는-흐름">Software가 PCIe device를 사용하는 흐름<a class="heading-link" href="#software가-pcie-device를-사용하는-흐름" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">1. Enumeration
+   - Bus / Device / Function 탐색
+
+2. Configuration Space 확인
+   - Vendor ID / Device ID
+   - Capability
+
+3. BAR 할당
+   - Device register를 host MMIO address에 mapping
+
+4. Driver가 register 설정
+   - Control / Queue / DMA address
+
+5. DMA 수행
+   - Device가 host memory와 대용량 data 이동
+
+6. MSI/MSI-X interrupt
+   - 완료·error를 host에 통지
+</code></pre>
+<h3 id="fpga-accelerator에서-중요한-이유">FPGA·Accelerator에서 중요한 이유<a class="heading-link" href="#fpga-accelerator에서-중요한-이유" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>CPU가 FPGA register를 MMIO로 제어</li>
+<li>DMA를 이용해 큰 data를 memory와 FPGA 사이 전송</li>
+<li>Interrupt로 작업 완료 통지</li>
+<li>FPGA 내부에는 보통 다음 block 필요<ul>
+<li>PCIe Endpoint IP</li>
+<li>BAR·register block</li>
+<li>DMA engine</li>
+<li>AXI bridge</li>
+<li>Interrupt controller</li>
+</ul>
+</li>
+</ul>
+<h3 id="pcie의-한계와-cxl이-필요한-이유">PCIe의 한계와 CXL이 필요한 이유<a class="heading-link" href="#pcie의-한계와-cxl이-필요한-이유" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>PCIe<ul>
+<li>일반 I/O·DMA에는 적합</li>
+<li>Host와 device가 별도 memory domain을 driver가 관리하는 경우가 많음</li>
+</ul>
+</li>
+<li>AI·memory expansion 요구<ul>
+<li>Host와 device memory를 더 일관된 address·coherency model로 사용하고 싶음</li>
+<li>Memory device를 load/store semantics로 접근하고 싶음</li>
+</ul>
+</li>
+<li>이 요구를 PCIe physical 기반 위에서 확장한 것이 CXL</li>
+</ul>
+<hr>
+<h2 id="2-8-cxl과-pcie의-관계">2-8. CXL과 PCIe의 관계<a class="heading-link" href="#2-8-cxl과-pcie의-관계" aria-label="이 절 링크">#</a></h2>
+<h3 id="계층-관계">계층 관계<a class="heading-link" href="#계층-관계" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">동일한 PCIe 계열 Electrical / PHY Infrastructure
+                 │
+        Link Negotiation
+          ┌──────┴──────┐
+          │             │
+       PCIe Mode      CXL Mode
+                        │
+          ┌─────────────┼─────────────┐
+          │             │             │
+       CXL.io       CXL.cache      CXL.mem
+</code></pre>
+<h3 id="cxl-protocol-3개">CXL protocol 3개<a class="heading-link" href="#cxl-protocol-3개" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>CXL.io<ul>
+<li>PCIe와 유사한 discovery·configuration·register·interrupt</li>
+<li>모든 CXL device에 필요한 기본 관리 경로</li>
+</ul>
+</li>
+<li>CXL.cache<ul>
+<li>Device가 host memory를 coherent하게 cache·access</li>
+<li>Accelerator가 host data를 효율적으로 사용하는 용도</li>
+</ul>
+</li>
+<li>CXL.mem<ul>
+<li>Host가 device-attached memory를 load/store semantics로 접근</li>
+<li>Memory expander와 pooled memory의 핵심</li>
+</ul>
+</li>
+</ul>
+<h3 id="cxl-device-type">CXL device type<a class="heading-link" href="#cxl-device-type" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Type 1<ul>
+<li>Accelerator</li>
+<li>Device-attached memory 없음</li>
+<li>CXL.io + CXL.cache</li>
+</ul>
+</li>
+<li>Type 2<ul>
+<li>Local memory가 있는 accelerator</li>
+<li>예: accelerator + DDR/HBM</li>
+<li>CXL.io + CXL.cache + CXL.mem</li>
+</ul>
+</li>
+<li>Type 3<ul>
+<li>Memory expander</li>
+<li>Compute engine보다 device memory 제공이 중심</li>
+<li>CXL.io + CXL.mem</li>
+</ul>
+</li>
+</ul>
+<h3 id="memory-expansion-pooling-sharing">Memory expansion·pooling·sharing<a class="heading-link" href="#memory-expansion-pooling-sharing" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Expansion<ul>
+<li>한 host가 local DRAM보다 큰 CXL-attached memory 사용</li>
+</ul>
+</li>
+<li>Pooling<ul>
+<li>공용 memory capacity를 host별로 필요에 따라 할당·회수</li>
+<li>동일 region을 반드시 동시에 공유한다는 뜻은 아님</li>
+</ul>
+</li>
+<li>Sharing<ul>
+<li>동일 memory region을 여러 host가 동시에 coherent하게 접근</li>
+</ul>
+</li>
+<li>Disaggregation<ul>
+<li>Compute와 memory를 물리적으로 분리하고 workload에 따라 조합</li>
+</ul>
+</li>
+</ul>
+<h3 id="프라임마스-연결-2">프라임마스 연결<a class="heading-link" href="#프라임마스-연결-2" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Falcon<ul>
+<li>Host와 DDR memory 사이 CXL controller·SoC 역할</li>
+</ul>
+</li>
+<li>Direct Attached Memory<ul>
+<li>단일 host capacity 확장</li>
+</ul>
+</li>
+<li>Switchless Pooled Memory<ul>
+<li>외부 CXL switch 없이 여러 host가 memory pool을 활용하려는 회사 고유 방향</li>
+</ul>
+</li>
+<li>JBOM<ul>
+<li>여러 controller·memory card를 appliance 규모로 확장</li>
+</ul>
+</li>
+</ul>
+<h3 id="llm-kv-cache와-연결">LLM KV cache와 연결<a class="heading-link" href="#llm-kv-cache와-연결" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>HBM과 CXL은 반대 개념이 아님<ul>
+<li>HBM: memory technology</li>
+<li>CXL: memory를 연결하는 interconnect·protocol</li>
+</ul>
+</li>
+<li>현실적인 계층<ul>
+<li>Local HBM: active·hot KV cache</li>
+<li>CXL memory: cold KV, long context, paused session, shared prefix</li>
+</ul>
+</li>
+<li>유리해지는 조건<ul>
+<li>KV cache가 HBM capacity를 초과</li>
+<li>Batch 축소·KV 재계산·GPU 증설 비용이 CXL access overhead보다 큼</li>
+</ul>
+</li>
+<li>Trade-off<ul>
+<li>기술 선택의 대립이 아니라 KV data placement 문제</li>
+<li>Local HBM 성능과 CXL capacity·sharing 사이 균형</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="2-9-전체-기술-관계-최종-정리">2-9. 전체 기술 관계 최종 정리<a class="heading-link" href="#2-9-전체-기술-관계-최종-정리" aria-label="이 절 링크">#</a></h2>
+<h3 id="한-줄-정의">한 줄 정의<a class="heading-link" href="#한-줄-정의" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">Chiplet = 기능별로 나눈 작은 Die
+D2D     = Chiplet 사이의 On-package 연결
+BoW     = Falcon-1 공개자료에 나온 D2D 규격
+UCIe    = PCIe·CXL·Streaming을 운반할 수 있는 표준 D2D stack
+PCIe    = Host와 Device 사이 범용 고속 I/O
+CXL     = PCIe 기반 위에 Cache·Memory semantics를 추가한 interconnect
+Pooling = CXL memory capacity를 여러 Host에 동적으로 할당
+JBOM    = CXL memory card를 대규모로 묶은 appliance
+</code></pre>
+<h3 id="관계도">관계도<a class="heading-link" href="#관계도" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">Host CPU
+  │
+  │ PCIe/CXL
+  │ - Device 탐색·설정
+  │ - Cache·Memory Transaction
+  ▼
+Falcon Hublet
+  │
+  │ D2D
+  │ - 공개 자료: BoW
+  │ - 업계 대표 표준: UCIe
+  ▼
+Kameleon FPGA / Customer Accelerator Chiplet
+</code></pre>
+<h3 id="자주-틀리는-표현">자주 틀리는 표현<a class="heading-link" href="#자주-틀리는-표현" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>틀림<ul>
+<li>Chiplet이 D2D다</li>
+</ul>
+</li>
+<li>맞음<ul>
+<li>Chiplet은 die이고 D2D는 die 사이 interface</li>
+</ul>
+</li>
+<li>틀림<ul>
+<li>모든 chiplet은 UCIe를 사용한다</li>
+</ul>
+</li>
+<li>맞음<ul>
+<li>UCIe는 대표 D2D 표준이며 BoW·proprietary interface도 존재</li>
+</ul>
+</li>
+<li>틀림<ul>
+<li>CXL은 PCIe를 대체한다</li>
+</ul>
+</li>
+<li>맞음<ul>
+<li>CXL은 PCIe physical·I/O 기반을 활용하며 cache·memory semantics를 추가</li>
+</ul>
+</li>
+<li>틀림<ul>
+<li>CXL과 JBOM은 같은 것</li>
+</ul>
+</li>
+<li>맞음<ul>
+<li>CXL은 interconnect, JBOM은 CXL 기반 memory appliance</li>
+</ul>
+</li>
+<li>틀림<ul>
+<li>HBM과 CXL 중 하나를 선택</li>
+</ul>
+</li>
+<li>맞음<ul>
+<li>Local HBM과 CXL-attached memory를 tier로 함께 사용 가능</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="2-10-falcon-kameleon의-사업적-기술적-장점">2-10. Falcon + Kameleon의 사업적·기술적 장점<a class="heading-link" href="#2-10-falcon-kameleon의-사업적-기술적-장점" aria-label="이 절 링크">#</a></h2>
+<h3 id="고객-관점">고객 관점<a class="heading-link" href="#고객-관점" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>전체 SoC를 처음부터 만들 필요 없음</li>
+<li>CPU·memory·I/O·boot·SDK는 Falcon에서 재사용</li>
+<li>고객은 accelerator RTL에 집중</li>
+<li>FPGA bitstream으로 빠르게 수정·반복</li>
+<li>실제 CPU·memory·software 환경에서 검증</li>
+<li>ASIC tape-out 전 integration·performance risk 감소</li>
+</ul>
+<h3 id="프라임마스-관점">프라임마스 관점<a class="heading-link" href="#프라임마스-관점" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>동일한 Falcon을 여러 고객에게 재사용</li>
+<li>Kameleon RTL만 변경해 다품종 대응</li>
+<li>Prototype·emulation·bespoke hardware 시장을 하나의 platform으로 대응</li>
+<li>고객 accelerator가 ASIC chiplet로 전환되어도 Falcon infrastructure 재사용 가능</li>
+</ul>
+<h3 id="d2d를-사용하는-이유">D2D를 사용하는 이유<a class="heading-link" href="#d2d를-사용하는-이유" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Discrete PCIe FPGA card보다 짧은 on-package reach</li>
+<li>높은 bandwidth density</li>
+<li>낮은 energy per bit와 latency 가능성</li>
+<li>Falcon memory·NoC와 accelerator를 더 밀접하게 연결</li>
+<li>단, 실제 이점은 PHY·package·protocol 구현에 따라 달라짐</li>
+</ul>
+<h3 id="fpga와-asic-선택">FPGA와 ASIC 선택<a class="heading-link" href="#fpga와-asic-선택" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>FPGA가 유리<ul>
+<li>요구사항 변경이 잦음</li>
+<li>빠른 PoC</li>
+<li>소량 다품종</li>
+<li>Field update</li>
+</ul>
+</li>
+<li>ASIC chiplet이 유리<ul>
+<li>대량 생산</li>
+<li>최고 performance·power·area</li>
+<li>기능이 안정화됨</li>
+</ul>
+</li>
+<li>연결되는 사업 흐름<ul>
+<li>Kameleon FPGA 검증 → 고객 반응·성능 확인 → 필요 시 custom accelerator ASIC</li>
+</ul>
+</li>
+</ul>
+<hr>
+<hr>
+<h2 id="pcie-보드-검증-관점">PCIe 보드 검증 관점<a class="heading-link" href="#pcie-보드-검증-관점" aria-label="이 절 링크">#</a></h2>
+<h3 id="정상-사용-흐름">정상 사용 흐름<a class="heading-link" href="#정상-사용-흐름" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">Link Training
+→ Enumeration
+→ Configuration Space 확인
+→ BAR 할당
+→ Driver Load
+→ MMIO Register 설정
+→ DMA
+→ MSI/MSI-X Interrupt
+</code></pre>
+<h3 id="enumeration">Enumeration<a class="heading-link" href="#enumeration" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>BIOS·OS가 PCIe topology와 device 탐색</li>
+<li>Bus·Device·Function 번호 부여</li>
+<li>Vendor ID·Device ID·capability 확인</li>
+<li>BAR와 resource 할당</li>
+</ul>
+<h3 id="bar">BAR<a class="heading-link" href="#bar" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Base Address Register</li>
+<li>Device register·memory 영역을 host address space에 mapping</li>
+<li>CPU가 MMIO로 device control register 접근</li>
+</ul>
+<h3 id="dma">DMA<a class="heading-link" href="#dma" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>CPU가 data를 하나씩 복사하지 않고 device가 memory와 직접 대용량 data 전송</li>
+<li>CPU overhead 감소</li>
+<li>Address·length·direction·completion 관리 필요</li>
+</ul>
+<h3 id="msi-msi-x">MSI·MSI-X<a class="heading-link" href="#msi-msi-x" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Dedicated interrupt pin 대신 memory write message로 interrupt 전달</li>
+<li>MSI-X는 더 많은 vector와 세밀한 interrupt 구분 가능</li>
+</ul>
+<h3 id="pcie-문제-분리">PCIe 문제 분리<a class="heading-link" href="#pcie-문제-분리" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">Link가 안 올라옴
+→ Power·Clock·Reset·Lane·Connector·SI·LTSSM
+
+장치는 보이지만 동작 안 함
+→ BAR·Driver·Register·DMA·Interrupt
+
+성능이 낮음
+→ Negotiated Speed·Lane Width·Payload·DMA·Memory 병목
+</code></pre>
+<hr>
+<hr>
+<h2 id="ddr-메모리-검증">DDR 메모리 검증<a class="heading-link" href="#ddr-메모리-검증" aria-label="이 절 링크">#</a></h2>
+<h3 id="기본-구조">기본 구조<a class="heading-link" href="#기본-구조" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Channel</li>
+<li>DIMM·device</li>
+<li>Rank</li>
+<li>Bank·bank group</li>
+<li>Row·column</li>
+<li>Memory controller</li>
+</ul>
+<h3 id="ddr-특징">DDR 특징<a class="heading-link" href="#ddr-특징" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Double Data Rate</li>
+<li>Clock의 rising·falling edge에서 data 전송</li>
+<li>Command·address와 DQ·DQS timing 관리 필요</li>
+</ul>
+<h3 id="refresh">Refresh<a class="heading-link" href="#refresh" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>DRAM cell은 charge가 누설됨</li>
+<li>일정 주기로 data를 다시 복원</li>
+<li>Refresh 중 access 제약과 성능 영향 가능</li>
+</ul>
+<h3 id="training">Training<a class="heading-link" href="#training" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>실제 board 환경의 delay·skew·voltage 차이를 보정</li>
+<li>DQ·DQS timing margin 설정</li>
+<li>Read·write leveling·calibration 등</li>
+<li>Boot 중 training 실패 시 memory initialization 불가</li>
+</ul>
+<h3 id="ecc">ECC<a class="heading-link" href="#ecc" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Error detection·correction</li>
+<li>SECDED 예시<ul>
+<li>Single-bit error correction</li>
+<li>Double-bit error detection</li>
+</ul>
+</li>
+</ul>
+<h3 id="memory-test-pattern">Memory test pattern<a class="heading-link" href="#memory-test-pattern" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Address pattern</li>
+<li>Walking 1·Walking 0</li>
+<li>Checkerboard</li>
+<li>All 0·All 1</li>
+<li>Random pattern</li>
+<li>Burst·boundary</li>
+<li>Long-duration stress</li>
+<li>Temperature·voltage corner</li>
+</ul>
+<h3 id="ddr-failure-확인-순서">DDR failure 확인 순서<a class="heading-link" href="#ddr-failure-확인-순서" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">Power·Vref
+→ Clock·Reset
+→ Controller Configuration
+→ Training Log
+→ DQ·DQS·Layout·SI
+→ Memory Pattern Test
+→ Temperature·Voltage·Load
+</code></pre>
+<hr>
+</article></div>
+  </main>
+  <button class="back-to-top" type="button" data-back-to-top aria-label="맨 위로">↑</button>
+  <script src="assets/app.js" defer></script>
+</body>
+</html>

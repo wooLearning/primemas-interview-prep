@@ -1,0 +1,986 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="전달받은 22개 검증 질문을 개조식 모범 답안으로 정리합니다.">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/styles.css">
+  <title>UVM·DV 방어 · 프라임마스 면접 준비</title>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">Interview Notes</a>
+    <button class="menu-button" type="button" data-menu-button aria-label="메뉴 열기" aria-expanded="false">메뉴</button>
+    <nav class="desktop-nav" data-nav aria-label="주요 메뉴"><a href="index.html">홈</a><a href="company-role.html">회사·직무</a><a href="portfolio.html">포트폴리오</a><a href="board-validation.html">보드·양산</a><a href="interfaces.html">인터페이스</a><a href="riscv-plic.html">RISC-V</a><a href="uvm-dv.html" aria-current="page">UVM·DV</a><a href="practice.html">실전 답변</a></nav>
+  </header>
+  <main class="page-shell">
+    <section class="page-hero">
+      <p class="eyebrow">Design Verification</p>
+      <h1>UVM·DV 방어</h1>
+      <p class="lede">전달받은 22개 검증 질문을 개조식 모범 답안으로 정리합니다.</p>
+    </section>
+    <div class="article-layout"><aside class="page-toc" aria-label="페이지 목차"><strong>이 페이지</strong><a href="#1-uvm-아키텍처">1. UVM 아키텍처</a><a href="#2-virtual-sequence">2. Virtual sequence</a><a href="#3-monitor-coverage-scoreboard-통신">3. Monitor–coverage–scoreboard 통신</a><a href="#4-tlm">4. TLM</a><a href="#5-tlm을-사용하는-연결과-사용하지-않는-연결">5. TLM을 사용하는 연결과 사용하지 않는 연결</a><a href="#6-multi-agent-사용-이유">6. Multi-agent 사용 이유</a><a href="#7-race-condition과-clocking-block">7. Race condition과 clocking block</a><a href="#8-sequence와-sequencer-차이">8. Sequence와 sequencer 차이</a><a href="#9-coverage-hole">9. Coverage hole</a><a href="#10-i2c-slave-선택-방법">10. I2C slave 선택 방법</a><a href="#11-spi-네-가지-mode">11. SPI 네 가지 mode</a><a href="#12-apb-ahb-axi-비교">12. APB, AHB, AXI 비교</a><a href="#13-axi-aw-channel">13. AXI AW channel</a><a href="#14-ahb-apb-bridge">14. AHB–APB bridge</a><a href="#16-risc-v-soc에서-axi를-사용한-이유">16. RISC-V SoC에서 AXI를 사용한 이유</a><a href="#17-assertion-scenario">17. Assertion scenario</a><a href="#18-directed-scenario로-coverage를-채우지-못해-random을-사용한-이유">18. Directed scenario로 coverage를 채우지 못해 random을 사용한 이유</a><a href="#19-random-scenario-분포-구현">19. Random scenario 분포 구현</a><a href="#20-fifo-full-동작">20. FIFO full 동작</a><a href="#21-dram-rowhammer">21. DRAM Rowhammer</a><a href="#22-fifo-depth">22. FIFO depth</a></aside><article class="prose"><blockquote>
+<p><strong>사용 범위</strong><br>현재 직무의 핵심이라고 단정하지 않는다. 제출 자료의 UVM·DV 경험을 깊게 물을 때 방어하는 심화 자료다.</p>
+</blockquote>
+<hr>
+<h2 id="1-uvm-아키텍처">1. UVM 아키텍처<a class="heading-link" href="#1-uvm-아키텍처" aria-label="이 절 링크">#</a></h2>
+<h3 id="핵심-키워드">핵심 키워드<a class="heading-link" href="#핵심-키워드" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>계층: <code>test → env → agent → sequencer / driver / monitor</code></li>
+<li>Test<ul>
+<li>환경 설정</li>
+<li>실행 sequence 선택</li>
+<li>objection 관리</li>
+</ul>
+</li>
+<li>Environment<ul>
+<li>agent, scoreboard, coverage, reference model 통합</li>
+</ul>
+</li>
+<li>Sequence<ul>
+<li>transaction 생성</li>
+<li>directed / constrained random scenario</li>
+</ul>
+</li>
+<li>Sequencer<ul>
+<li>여러 sequence 요청 중재</li>
+<li>driver에 item 전달</li>
+</ul>
+</li>
+<li>Driver<ul>
+<li>transaction → pin-level signal 변환</li>
+<li>virtual interface로 DUT 구동</li>
+</ul>
+</li>
+<li>Monitor<ul>
+<li>DUT 신호 수동 관찰</li>
+<li>pin-level signal → transaction 복원</li>
+</ul>
+</li>
+<li>Scoreboard<ul>
+<li>expected와 actual 비교</li>
+</ul>
+</li>
+<li>Coverage<ul>
+<li>coverpoint / bin / cross</li>
+<li>검증 계획 달성 여부 측정</li>
+</ul>
+</li>
+<li>장점<ul>
+<li>계층화, 재사용성, 확장성</li>
+<li>factory override, config_db를 통한 유연한 설정</li>
+</ul>
+</li>
+</ul>
+<h3 id="한-줄-흐름">한 줄 흐름<a class="heading-link" href="#한-줄-흐름" aria-label="이 절 링크">#</a></h3>
+<p><code>Sequence → Sequencer → Driver → DUT → Monitor → Scoreboard / Coverage</code></p>
+<hr>
+<h2 id="2-virtual-sequence">2. Virtual sequence<a class="heading-link" href="#2-virtual-sequence" aria-label="이 절 링크">#</a></h2>
+<h3 id="핵심-키워드-2">핵심 키워드<a class="heading-link" href="#핵심-키워드-2" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>목적: 여러 agent·sequencer의 동작을 system-level에서 조정</li>
+<li>일반 sequence<ul>
+<li>하나의 sequencer에서 transaction 생성</li>
+<li>특정 interface 중심</li>
+</ul>
+</li>
+<li>Virtual sequence<ul>
+<li>여러 하위 sequence 실행</li>
+<li>순차 실행 또는 <code>fork–join</code> 병렬 실행</li>
+<li>자체 driver 없음</li>
+</ul>
+</li>
+<li>Virtual sequencer<ul>
+<li>여러 실제 sequencer handle 보관</li>
+<li>coordinator 역할</li>
+</ul>
+</li>
+<li>사용 예<ul>
+<li>AXI register 설정</li>
+<li>SPI data 전송</li>
+<li>interrupt 발생</li>
+<li>reset/error 삽입</li>
+</ul>
+</li>
+<li>장점<ul>
+<li>복수 interface의 실행 순서·동시성 제어</li>
+<li>system scenario 재사용</li>
+</ul>
+</li>
+<li>주의<ul>
+<li>agent 하나만 사용하는 단순 환경에는 불필요</li>
+<li>일반 sequence를 여러 번 실행하는 것과 구분</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="3-monitor-coverage-scoreboard-통신">3. Monitor–coverage–scoreboard 통신<a class="heading-link" href="#3-monitor-coverage-scoreboard-통신" aria-label="이 절 링크">#</a></h2>
+<h3 id="핵심-키워드-3">핵심 키워드<a class="heading-link" href="#핵심-키워드-3" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Monitor<ul>
+<li>interface sampling</li>
+<li>transaction 복원</li>
+<li><code>uvm_analysis_port.write()</code> 전송</li>
+</ul>
+</li>
+<li>Scoreboard 수신<ul>
+<li><code>uvm_analysis_imp</code></li>
+<li>또는 <code>uvm_tlm_analysis_fifo</code></li>
+</ul>
+</li>
+<li>Coverage 수신<ul>
+<li><code>uvm_subscriber</code></li>
+<li><code>analysis_export</code></li>
+</ul>
+</li>
+<li>Analysis port 특징<ul>
+<li>one-to-many broadcast</li>
+<li>nonblocking</li>
+<li>수신자 응답을 기다리지 않음</li>
+</ul>
+</li>
+<li>연결 시점<ul>
+<li><code>connect_phase</code></li>
+</ul>
+</li>
+<li>단순 연결<ul>
+<li>monitor → scoreboard</li>
+<li>monitor → coverage</li>
+</ul>
+</li>
+<li>복잡한 연결<ul>
+<li>input/output monitor를 별도 FIFO에 저장</li>
+<li>scoreboard에서 transaction matching</li>
+</ul>
+</li>
+<li>역할 구분<ul>
+<li>Scoreboard: data correctness</li>
+<li>Coverage: scenario가 충분히 실행됐는지 측정</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="4-tlm">4. TLM<a class="heading-link" href="#4-tlm" aria-label="이 절 링크">#</a></h2>
+<h3 id="핵심-키워드-4">핵심 키워드<a class="heading-link" href="#핵심-키워드-4" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>정의: <code>Transaction-Level Modeling</code></li>
+<li>Pin 변화가 아닌 transaction 객체 단위 통신</li>
+<li>Transaction 예<ul>
+<li>address, command, data, burst, response</li>
+</ul>
+</li>
+<li>대표 TLM interface<ul>
+<li>seq_item port / export</li>
+<li>put / get / peek</li>
+<li>analysis port / export / imp</li>
+<li>TLM FIFO</li>
+</ul>
+</li>
+<li>Sequencer–driver<ul>
+<li>pull 방식</li>
+<li><code>get_next_item()</code> / <code>item_done()</code></li>
+</ul>
+</li>
+<li>Monitor–scoreboard·coverage<ul>
+<li>analysis broadcast</li>
+</ul>
+</li>
+<li>장점<ul>
+<li>component 결합도 감소</li>
+<li>재사용성·확장성 증가</li>
+<li>signal drive와 검증 logic 분리</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="5-tlm을-사용하는-연결과-사용하지-않는-연결">5. TLM을 사용하는 연결과 사용하지 않는 연결<a class="heading-link" href="#5-tlm을-사용하는-연결과-사용하지-않는-연결" aria-label="이 절 링크">#</a></h2>
+<h3 id="tlm-사용">TLM 사용<a class="heading-link" href="#tlm-사용" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Sequence ↔ sequencer ↔ driver<ul>
+<li>sequence item 전달</li>
+</ul>
+</li>
+<li>Monitor → scoreboard<ul>
+<li>observed transaction 전달</li>
+</ul>
+</li>
+<li>Monitor → coverage<ul>
+<li>sampling용 transaction 전달</li>
+</ul>
+</li>
+<li>Reference model → scoreboard<ul>
+<li>expected transaction 전달</li>
+</ul>
+</li>
+<li>Producer ↔ consumer<ul>
+<li>put/get port 또는 TLM FIFO</li>
+</ul>
+</li>
+</ul>
+<h3 id="tlm-미사용">TLM 미사용<a class="heading-link" href="#tlm-미사용" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Driver ↔ DUT<ul>
+<li>virtual interface</li>
+<li>pin-level drive</li>
+</ul>
+</li>
+<li>DUT ↔ monitor<ul>
+<li>interface signal sampling</li>
+</ul>
+</li>
+<li>Top ↔ DUT<ul>
+<li>wire / interface 연결</li>
+</ul>
+</li>
+<li>Clock / reset 연결<ul>
+<li>signal-level 연결</li>
+</ul>
+</li>
+<li><code>uvm_config_db</code><ul>
+<li>configuration·virtual interface handle 전달</li>
+<li>runtime transaction 통신 아님</li>
+</ul>
+</li>
+</ul>
+<h3 id="구분-기준">구분 기준<a class="heading-link" href="#구분-기준" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Transaction 객체 전달: TLM</li>
+<li>실제 DUT signal 구동·관찰: interface 기반 연결</li>
+</ul>
+<hr>
+<h2 id="6-multi-agent-사용-이유">6. Multi-agent 사용 이유<a class="heading-link" href="#6-multi-agent-사용-이유" aria-label="이 절 링크">#</a></h2>
+<h3 id="핵심-키워드-5">핵심 키워드<a class="heading-link" href="#핵심-키워드-5" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>사용 조건<ul>
+<li>DUT에 여러 interface 존재</li>
+<li>동일 interface가 여러 개 존재</li>
+<li>master/slave 역할 동시 검증</li>
+</ul>
+</li>
+<li>예<ul>
+<li>AXI master agent</li>
+<li>AXI slave agent</li>
+<li>APB agent</li>
+<li>interrupt agent</li>
+</ul>
+</li>
+<li>Agent별 독립 구성<ul>
+<li>sequencer, driver, monitor, configuration</li>
+</ul>
+</li>
+<li>Active agent<ul>
+<li>stimulus 생성·drive + monitor</li>
+</ul>
+</li>
+<li>Passive agent<ul>
+<li>drive 없이 monitor만 수행</li>
+</ul>
+</li>
+<li>장점<ul>
+<li>interface별 독립성</li>
+<li>VIP 재사용</li>
+<li>debug 범위 분리</li>
+<li>system-level 검증</li>
+</ul>
+</li>
+<li>여러 agent 조정<ul>
+<li>virtual sequence 사용</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="7-race-condition과-clocking-block">7. Race condition과 clocking block<a class="heading-link" href="#7-race-condition과-clocking-block" aria-label="이 절 링크">#</a></h2>
+<h3 id="race-condition">Race condition<a class="heading-link" href="#race-condition" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>같은 simulation time slot에서 DUT와 TB가 동일 신호 접근</li>
+<li>실행 순서에 따라 결과 변화</li>
+<li>대표 상황<ul>
+<li>posedge에서 DUT input sampling</li>
+<li>같은 posedge에서 driver input 변경</li>
+</ul>
+</li>
+<li>문제<ul>
+<li>이전 값 / 새로운 값 중 무엇을 읽는지 불명확</li>
+<li>simulator·코드 순서 의존</li>
+<li>재현성 저하</li>
+</ul>
+</li>
+</ul>
+<h3 id="clocking-block">Clocking block<a class="heading-link" href="#clocking-block" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>신호 방향 정의<ul>
+<li>TB 기준 input / output</li>
+</ul>
+</li>
+<li>drive/sample timing과 skew 정의</li>
+<li>Driver용 clocking block<ul>
+<li>DUT sampling 이후 drive</li>
+</ul>
+</li>
+<li>Monitor용 clocking block<ul>
+<li>안정된 DUT output sampling</li>
+</ul>
+</li>
+<li>자주 쓰는 형태<ul>
+<li><code>input #1step</code></li>
+<li><code>output #1ns</code> 또는 프로젝트 기준 skew</li>
+</ul>
+</li>
+<li>효과<ul>
+<li>scheduling race 감소</li>
+<li>재현 가능한 검증 환경</li>
+</ul>
+</li>
+<li>주의<ul>
+<li>선언만 하면 끝이 아님</li>
+<li>driver와 monitor가 실제 clocking block을 사용해야 함</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="8-sequence와-sequencer-차이">8. Sequence와 sequencer 차이<a class="heading-link" href="#8-sequence와-sequencer-차이" aria-label="이 절 링크">#</a></h2>
+<h3 id="sequence">Sequence<a class="heading-link" href="#sequence" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li><code>uvm_object</code></li>
+<li>DUT에 보낼 transaction 내용·순서 생성</li>
+<li><code>body()</code>에 scenario 작성</li>
+<li>Directed / random / error / reset sequence</li>
+<li>UVM hierarchy의 component 아님</li>
+<li>phase 없음</li>
+</ul>
+<h3 id="sequencer">Sequencer<a class="heading-link" href="#sequencer" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li><code>uvm_component</code></li>
+<li>여러 sequence 요청 arbitration</li>
+<li>Driver 요청에 맞춰 item 전달</li>
+<li>Driver와 TLM 연결</li>
+</ul>
+<h3 id="driver까지-포함한-흐름">Driver까지 포함한 흐름<a class="heading-link" href="#driver까지-포함한-흐름" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Sequence: 무엇을 보낼지 결정</li>
+<li>Sequencer: 어떤 item을 먼저 전달할지 중재</li>
+<li>Driver: item을 DUT pin 신호로 변환</li>
+<li>완료 handshake<ul>
+<li><code>get_next_item()</code></li>
+<li>drive</li>
+<li><code>item_done()</code></li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="9-coverage-hole">9. Coverage hole<a class="heading-link" href="#9-coverage-hole" aria-label="이 절 링크">#</a></h2>
+<h3 id="정의">정의<a class="heading-link" href="#정의" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Hit되지 않은 functional coverage bin 또는 cross bin</li>
+</ul>
+<h3 id="원인-분류">원인 분류<a class="heading-link" href="#원인-분류" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Stimulus 부족<ul>
+<li>도달 가능하지만 생성되지 않음</li>
+</ul>
+</li>
+<li>Constraint 문제<ul>
+<li>과도한 제한</li>
+<li>constraint 충돌</li>
+<li>잘못된 분포</li>
+</ul>
+</li>
+<li>Coverage model 문제<ul>
+<li>specification과 맞지 않는 bin</li>
+</ul>
+</li>
+<li>Unreachable state<ul>
+<li>설계상 도달 불가능</li>
+</ul>
+</li>
+</ul>
+<h3 id="해결-순서">해결 순서<a class="heading-link" href="#해결-순서" aria-label="이 절 링크">#</a></h3>
+<ol>
+<li>Coverage report에서 미도달 bin 확인</li>
+<li>Waveform·log로 실제 도달 가능성 판단</li>
+<li>Constraint와 scenario 확인</li>
+<li>Directed test 또는 targeted random 추가</li>
+<li>Regression 재실행</li>
+<li>Unreachable이면 근거 확보 후 ignore bin / waiver</li>
+</ol>
+<h3 id="핵심-태도">핵심 태도<a class="heading-link" href="#핵심-태도" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Random 횟수만 무작정 증가하지 않음</li>
+<li>Coverage 숫자보다 검증 계획 충족 여부가 중요</li>
+</ul>
+<hr>
+<h2 id="10-i2c-slave-선택-방법">10. I2C slave 선택 방법<a class="heading-link" href="#10-i2c-slave-선택-방법" aria-label="이 절 링크">#</a></h2>
+<h3 id="핵심-흐름">핵심 흐름<a class="heading-link" href="#핵심-흐름" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Bus idle<ul>
+<li>SDA=1, SCL=1</li>
+</ul>
+</li>
+<li>START<ul>
+<li>SCL=1일 때 SDA 1→0</li>
+</ul>
+</li>
+<li>Address phase<ul>
+<li>7-bit slave address</li>
+<li>1-bit R/W<ul>
+<li>Write=0</li>
+<li>Read=1</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>모든 slave가 address 수신</li>
+<li>자신의 address와 일치하는 slave만 ACK</li>
+<li>ACK<ul>
+<li>9번째 clock</li>
+<li>slave가 SDA low</li>
+</ul>
+</li>
+<li>Address miss<ul>
+<li>SDA release</li>
+<li>이후 transaction 무시</li>
+</ul>
+</li>
+<li>Data phase<ul>
+<li>byte마다 ACK/NACK</li>
+</ul>
+</li>
+<li>STOP<ul>
+<li>SCL=1일 때 SDA 0→1</li>
+</ul>
+</li>
+</ul>
+<h3 id="전기적-특성">전기적 특성<a class="heading-link" href="#전기적-특성" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>SDA/SCL: open-drain</li>
+<li>장치가 0만 능동 구동</li>
+<li>1은 line release + pull-up resistor</li>
+</ul>
+<hr>
+<h2 id="11-spi-네-가지-mode">11. SPI 네 가지 mode<a class="heading-link" href="#11-spi-네-가지-mode" aria-label="이 절 링크">#</a></h2>
+<h3 id="기준">기준<a class="heading-link" href="#기준" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>CPOL: SCLK idle level</li>
+<li>CPHA: 첫 번째/두 번째 edge 중 sampling edge 선택</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th align="right">Mode</th>
+<th align="right">CPOL</th>
+<th align="right">CPHA</th>
+<th>Idle</th>
+<th>Sample</th>
+<th>Shift</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td>Low</td>
+<td>Rising</td>
+<td>Falling</td>
+</tr>
+<tr>
+<td align="right">1</td>
+<td align="right">0</td>
+<td align="right">1</td>
+<td>Low</td>
+<td>Falling</td>
+<td>Rising</td>
+</tr>
+<tr>
+<td align="right">2</td>
+<td align="right">1</td>
+<td align="right">0</td>
+<td>High</td>
+<td>Falling</td>
+<td>Rising</td>
+</tr>
+<tr>
+<td align="right">3</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td>High</td>
+<td>Rising</td>
+<td>Falling</td>
+</tr>
+</tbody></table></div>
+<h3 id="암기법">암기법<a class="heading-link" href="#암기법" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>CPHA=0<ul>
+<li>leading edge sample</li>
+<li>trailing edge shift</li>
+</ul>
+</li>
+<li>CPHA=1<ul>
+<li>leading edge shift</li>
+<li>trailing edge sample</li>
+</ul>
+</li>
+<li>CPOL=0<ul>
+<li>leading edge=rising</li>
+</ul>
+</li>
+<li>CPOL=1<ul>
+<li>leading edge=falling</li>
+</ul>
+</li>
+</ul>
+<h3 id="주의">주의<a class="heading-link" href="#주의" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Master와 slave mode 일치 필요</li>
+<li>불일치 시 bit shift·data corruption</li>
+<li>Slave 미선택 시 MISO release 필요</li>
+</ul>
+<hr>
+<h2 id="12-apb-ahb-axi-비교">12. APB, AHB, AXI 비교<a class="heading-link" href="#12-apb-ahb-axi-비교" aria-label="이 절 링크">#</a></h2>
+<h3 id="apb">APB<a class="heading-link" href="#apb" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>저속 peripheral용</li>
+<li>UART, GPIO, timer</li>
+<li>SETUP → ACCESS</li>
+<li>PREADY까지 wait</li>
+<li>단순 구조, 낮은 area·power</li>
+<li>일반적인 burst·pipeline·outstanding 없음</li>
+</ul>
+<h3 id="ahb">AHB<a class="heading-link" href="#ahb" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Pipelined system bus</li>
+<li>Address/control phase + data phase</li>
+<li>Burst 지원</li>
+<li>APB보다 높은 처리량</li>
+<li>AXI보다 단순</li>
+<li>기본적으로 하나의 transfer stream 중심</li>
+</ul>
+<h3 id="axi">AXI<a class="heading-link" href="#axi" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>5개 독립 channel<ul>
+<li>AW, W, B, AR, R</li>
+</ul>
+</li>
+<li>VALID/READY handshake</li>
+<li>Read/write 독립</li>
+<li>Full AXI<ul>
+<li>burst</li>
+<li>multiple outstanding</li>
+<li>ID 기반 out-of-order response</li>
+</ul>
+</li>
+<li>AXI-Lite<ul>
+<li>register/MMIO</li>
+<li>burst·ID 제거</li>
+</ul>
+</li>
+<li>AXI-Stream<ul>
+<li>address 없음</li>
+<li>연속 data stream</li>
+</ul>
+</li>
+</ul>
+<h3 id="한-줄-비교">한 줄 비교<a class="heading-link" href="#한-줄-비교" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>APB: 단순한 저속 peripheral</li>
+<li>AHB: pipelined system bus</li>
+<li>AXI: 높은 병렬성과 확장성</li>
+</ul>
+<hr>
+<h2 id="13-axi-aw-channel">13. AXI AW channel<a class="heading-link" href="#13-axi-aw-channel" aria-label="이 절 링크">#</a></h2>
+<h3 id="역할">역할<a class="heading-link" href="#역할" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Write Address Channel</li>
+<li>Write 주소와 제어 정보 전달</li>
+</ul>
+<h3 id="주요-신호">주요 신호<a class="heading-link" href="#주요-신호" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>공통<ul>
+<li>AWADDR</li>
+<li>AWVALID</li>
+<li>AWREADY</li>
+</ul>
+</li>
+<li>Full AXI 추가<ul>
+<li>AWID</li>
+<li>AWLEN</li>
+<li>AWSIZE</li>
+<li>AWBURST</li>
+<li>protection/cache 속성</li>
+</ul>
+</li>
+</ul>
+<h3 id="handshake">Handshake<a class="heading-link" href="#handshake" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Master: AWVALID</li>
+<li>Slave: AWREADY</li>
+<li><code>AWVALID &amp;&amp; AWREADY</code>인 cycle에 주소 전달 완료</li>
+<li>Handshake 전까지<ul>
+<li>AWVALID 유지</li>
+<li>AW payload 안정 유지</li>
+</ul>
+</li>
+</ul>
+<h3 id="중요-규칙">중요 규칙<a class="heading-link" href="#중요-규칙" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>AW와 W channel은 독립</li>
+<li>같은 cycle에 도착한다고 가정하면 안 됨</li>
+<li>Slave에서 address와 data를 각각 buffering 가능</li>
+<li>Write 결과는 B channel의 BRESP로 전달</li>
+</ul>
+<hr>
+<h2 id="14-ahb-apb-bridge">14. AHB–APB bridge<a class="heading-link" href="#14-ahb-apb-bridge" aria-label="이 절 링크">#</a></h2>
+<h3 id="역할-2">역할<a class="heading-link" href="#역할-2" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>고속 AHB transfer → 저속 APB transaction 변환</li>
+<li>Protocol 차이와 속도 차이 흡수</li>
+</ul>
+<h3 id="동작-순서">동작 순서<a class="heading-link" href="#동작-순서" aria-label="이 절 링크">#</a></h3>
+<ol>
+<li>유효한 AHB transfer 감지</li>
+<li>HADDR, HWRITE, control과 write data 저장</li>
+<li>APB SETUP<ul>
+<li>PSEL=1</li>
+<li>PENABLE=0</li>
+<li>PADDR/PWRITE/PWDATA 출력</li>
+</ul>
+</li>
+<li>APB ACCESS<ul>
+<li>PSEL=1</li>
+<li>PENABLE=1</li>
+</ul>
+</li>
+<li>PREADY까지 신호 유지</li>
+<li>완료 후 response 반환<ul>
+<li>PRDATA → HRDATA</li>
+<li>PSLVERR → HRESP</li>
+</ul>
+</li>
+</ol>
+<h3 id="wait-state">Wait-state<a class="heading-link" href="#wait-state" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>APB 완료 전 HREADYOUT=0</li>
+<li>AHB master stall</li>
+</ul>
+<h3 id="검증-포인트">검증 포인트<a class="heading-link" href="#검증-포인트" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>PREADY low 동안 APB control 안정</li>
+<li>Read data 반환</li>
+<li>Error response mapping</li>
+<li>Back-to-back transfer</li>
+</ul>
+<hr>
+<h2 id="16-risc-v-soc에서-axi를-사용한-이유">16. RISC-V SoC에서 AXI를 사용한 이유<a class="heading-link" href="#16-risc-v-soc에서-axi를-사용한-이유" aria-label="이 절 링크">#</a></h2>
+<h3 id="전제">전제<a class="heading-link" href="#전제" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>RISC-V는 ISA</li>
+<li>특정 bus 사용을 강제하지 않음</li>
+</ul>
+<h3 id="axi-선택-이유">AXI 선택 이유<a class="heading-link" href="#axi-선택-이유" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>CPU, memory, DMA, accelerator, peripheral 통합</li>
+<li>표준 interface를 통한 IP 재사용</li>
+<li>VALID/READY 기반 backpressure</li>
+<li>Read/write channel 독립</li>
+<li>Pipelining과 높은 처리량</li>
+<li>System 확장 용이</li>
+</ul>
+<h3 id="용도별-선택">용도별 선택<a class="heading-link" href="#용도별-선택" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Full AXI<ul>
+<li>cache line, memory, 고대역폭 DMA</li>
+<li>burst·outstanding 활용</li>
+</ul>
+</li>
+<li>AXI-Lite<ul>
+<li>MMIO, control/status register</li>
+<li>단순한 memory-mapped access</li>
+</ul>
+</li>
+<li>AXI-Stream<ul>
+<li>accelerator·DMA payload</li>
+<li>주소 없는 연속 data</li>
+</ul>
+</li>
+<li>APB bridge 하위<ul>
+<li>저속 peripheral 분리</li>
+</ul>
+</li>
+</ul>
+<h3 id="답변-핵심">답변 핵심<a class="heading-link" href="#답변-핵심" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>“RISC-V라서 AXI” 아님</li>
+<li>확장성, 표준화, backpressure, control/data path 분리 때문</li>
+</ul>
+<hr>
+<h2 id="17-assertion-scenario">17. Assertion scenario<a class="heading-link" href="#17-assertion-scenario" aria-label="이 절 링크">#</a></h2>
+<h3 id="목적">목적<a class="heading-link" href="#목적" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Cycle 단위 protocol rule 검사</li>
+<li>위반 cycle 즉시 확인</li>
+<li>Scoreboard보다 빠른 원인 위치 추적</li>
+</ul>
+<h3 id="대표-scenario">대표 scenario<a class="heading-link" href="#대표-scenario" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>VALID &amp;&amp; !READY<ul>
+<li>VALID 유지</li>
+<li>payload 안정 유지</li>
+</ul>
+</li>
+<li>Request 발생<ul>
+<li>정해진 cycle 안에 response</li>
+</ul>
+</li>
+<li>Pulse signal<ul>
+<li>done / valid가 한 cycle만 유지</li>
+</ul>
+</li>
+<li>Reset<ul>
+<li>reset 중 output·valid 비활성</li>
+</ul>
+</li>
+<li>FIFO<ul>
+<li>full에서 overflow 방지</li>
+<li>empty에서 underflow 방지</li>
+</ul>
+</li>
+<li>Protocol idle<ul>
+<li>SPI CS high일 때 SCLK=CPOL</li>
+<li>공유 bus output release</li>
+</ul>
+</li>
+</ul>
+<h3 id="sva-키워드">SVA 키워드<a class="heading-link" href="#sva-키워드" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li><code>|-&gt;</code>: overlapped implication</li>
+<li><code>|=&gt;</code>: non-overlapped implication</li>
+<li><code>disable iff</code>: reset 중 property 비활성</li>
+<li><code>$stable</code>: 값 유지</li>
+<li><code>$rose</code>, <code>$fell</code>: edge 감지</li>
+<li><code>##[m:n]</code>: cycle 범위</li>
+</ul>
+<h3 id="scoreboard와-차이">Scoreboard와 차이<a class="heading-link" href="#scoreboard와-차이" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Assertion: local timing·protocol invariant</li>
+<li>Scoreboard: end-to-end expected/actual data 비교</li>
+</ul>
+<hr>
+<h2 id="18-directed-scenario로-coverage를-채우지-못해-random을-사용한-이유">18. Directed scenario로 coverage를 채우지 못해 random을 사용한 이유<a class="heading-link" href="#18-directed-scenario로-coverage를-채우지-못해-random을-사용한-이유" aria-label="이 절 링크">#</a></h2>
+<h3 id="directed-test-장점">Directed test 장점<a class="heading-link" href="#directed-test-장점" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>정상·error·boundary 조건 확실히 재현</li>
+<li>Debug와 재현 용이</li>
+<li>요구사항별 pass/fail 명확</li>
+</ul>
+<h3 id="directed-test-한계">Directed test 한계<a class="heading-link" href="#directed-test-한계" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>변수 조합 폭발<ul>
+<li>address</li>
+<li>data</li>
+<li>burst length</li>
+<li>backpressure</li>
+<li>transaction order</li>
+</ul>
+</li>
+<li>예상하지 못한 corner case 누락</li>
+</ul>
+<h3 id="constrained-random-목적">Constrained random 목적<a class="heading-link" href="#constrained-random-목적" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>넓은 상태 공간 탐색</li>
+<li>다양한 변수 조합 생성</li>
+<li>예상하지 못한 sequence 발견</li>
+<li>Cross coverage 자극</li>
+</ul>
+<h3 id="적용-순서">적용 순서<a class="heading-link" href="#적용-순서" aria-label="이 절 링크">#</a></h3>
+<ol>
+<li>Coverage report에서 hole 확인</li>
+<li>Protocol상 불가능한 값 constraint로 제외</li>
+<li>필요한 조건 weight 상향</li>
+<li>Random regression 실행</li>
+<li>Seed 저장으로 failure 재현</li>
+<li>희귀·필수 조건은 directed test로 별도 보장</li>
+</ol>
+<h3 id="핵심">핵심<a class="heading-link" href="#핵심" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Random은 directed test의 대체가 아니라 보완</li>
+</ul>
+<hr>
+<h2 id="19-random-scenario-분포-구현">19. Random scenario 분포 구현<a class="heading-link" href="#19-random-scenario-분포-구현" aria-label="이 절 링크">#</a></h2>
+<h3 id="도구">도구<a class="heading-link" href="#도구" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>SystemVerilog constrained random</li>
+<li><code>dist</code> 연산자</li>
+<li><code>inside</code></li>
+<li>inline constraint</li>
+<li><code>randcase</code></li>
+</ul>
+<h3 id="분포-예">분포 예<a class="heading-link" href="#분포-예" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>NORMAL 70</li>
+<li>BACKPRESSURE 20</li>
+<li>ERROR 10</li>
+</ul>
+<h3 id="와-차이"><code>:=</code>와 <code>:/</code> 차이<a class="heading-link" href="#와-차이" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li><code>:=</code><ul>
+<li>range 각 값에 지정 weight 적용</li>
+<li>range가 넓으면 전체 확률 증가</li>
+</ul>
+</li>
+<li><code>:/</code><ul>
+<li>지정 weight를 range 전체가 나눔</li>
+</ul>
+</li>
+</ul>
+<h3 id="분포-설계-기준">분포 설계 기준<a class="heading-link" href="#분포-설계-기준" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Normal: 기본 기능 확인을 위해 높은 비율</li>
+<li>Backpressure·동시 요청: cross coverage 확보</li>
+<li>Error·boundary: random에만 의존하지 않고 directed 보장</li>
+<li>Coverage report에 따라 weight 조정</li>
+</ul>
+<h3 id="재현성">재현성<a class="heading-link" href="#재현성" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Random seed 기록</li>
+<li>Failure seed 고정 재실행</li>
+</ul>
+<hr>
+<h2 id="20-fifo-full-동작">20. FIFO full 동작<a class="heading-link" href="#20-fifo-full-동작" aria-label="이 절 링크">#</a></h2>
+<h3 id="기본-구성">기본 구성<a class="heading-link" href="#기본-구성" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Memory</li>
+<li>Write pointer</li>
+<li>Read pointer</li>
+<li>Full / empty logic</li>
+</ul>
+<h3 id="count-방식">Count 방식<a class="heading-link" href="#count-방식" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Write만 성공: count + 1</li>
+<li>Read만 성공: count - 1</li>
+<li>동시 write/read: count 유지</li>
+<li><code>count == DEPTH</code>: full</li>
+<li><code>count == 0</code>: empty</li>
+</ul>
+<h3 id="pointer-방식">Pointer 방식<a class="heading-link" href="#pointer-방식" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Read/write pointer + wrap bit</li>
+<li>Pointer 전체 동일: empty</li>
+<li>Address bit 동일 + wrap bit 다름: full</li>
+<li>2의 거듭제곱 depth에서 구현 용이</li>
+</ul>
+<h3 id="full-상태-write">Full 상태 write<a class="heading-link" href="#full-상태-write" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>기본: write 차단</li>
+<li>목적: unread data overwrite 방지</li>
+<li>Pointer·count·memory 보호</li>
+</ul>
+<h3 id="full-상태-동시-read-write">Full 상태 동시 read/write<a class="heading-link" href="#full-상태-동시-read-write" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>정책 1: write 차단, read만 허용<ul>
+<li>단순</li>
+<li>throughput bubble 가능</li>
+</ul>
+</li>
+<li>정책 2: read가 성립하면 write도 허용<ul>
+<li>count 유지</li>
+<li>throughput 향상</li>
+</ul>
+</li>
+<li>사양에서 정책 명확화 필요</li>
+</ul>
+<h3 id="검증-포인트-2">검증 포인트<a class="heading-link" href="#검증-포인트-2" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Full에서 추가 write 시 data 보존</li>
+<li>Read 후 full 해제</li>
+<li>Wrap-around</li>
+<li>동시 read/write</li>
+<li>Overflow / underflow</li>
+</ul>
+<hr>
+<h2 id="21-dram-rowhammer">21. DRAM Rowhammer<a class="heading-link" href="#21-dram-rowhammer" aria-label="이 절 링크">#</a></h2>
+<h3 id="정의-2">정의<a class="heading-link" href="#정의-2" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>특정 DRAM row를 반복 activate/precharge</li>
+<li>인접 victim row에 bit flip 유발</li>
+</ul>
+<h3 id="원리">원리<a class="heading-link" href="#원리" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>DRAM cell: capacitor charge로 data 저장</li>
+<li>시간 경과에 따라 charge 감소 → refresh 필요</li>
+<li>과도한 row 활성화<ul>
+<li>전기적 간섭</li>
+<li>인접 cell charge leakage 가속</li>
+</ul>
+</li>
+</ul>
+<h3 id="용어">용어<a class="heading-link" href="#용어" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Aggressor row: 반복 접근하는 row</li>
+<li>Victim row: bit flip이 발생하는 인접 row</li>
+<li>Single-sided / double-sided hammering</li>
+</ul>
+<h3 id="위험">위험<a class="heading-link" href="#위험" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Data corruption</li>
+<li>Page table·권한 bit 변경 가능</li>
+<li>신뢰성 + 보안 문제</li>
+</ul>
+<h3 id="대응">대응<a class="heading-link" href="#대응" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Refresh rate 증가</li>
+<li>Target Row Refresh</li>
+<li>반복 접근 감지·throttling</li>
+<li>ECC</li>
+<li>Memory controller와 DRAM 차원의 복합 대응</li>
+</ul>
+<h3 id="주의-2">주의<a class="heading-link" href="#주의-2" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>ECC만으로 모든 multi-bit flip 방지 불가</li>
+</ul>
+<hr>
+<h2 id="22-fifo-depth">22. FIFO depth<a class="heading-link" href="#22-fifo-depth" aria-label="이 절 링크">#</a></h2>
+<h3 id="정의-3">정의<a class="heading-link" href="#정의-3" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>FIFO가 저장할 수 있는 entry 개수</li>
+<li>Data width와 구분</li>
+<li>예: width 32-bit × depth 16-entry = 총 512bit</li>
+</ul>
+<h3 id="답변-순서">답변 순서<a class="heading-link" href="#답변-순서" aria-label="이 절 링크">#</a></h3>
+<ol>
+<li>구현한 실제 depth 숫자</li>
+<li>Data width</li>
+<li>Pointer width</li>
+<li>Depth 선정 근거</li>
+<li>Full/empty 구분 방식</li>
+</ol>
+<h3 id="선정-기준">선정 기준<a class="heading-link" href="#선정-기준" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>최대 burst length</li>
+<li>Producer와 consumer의 처리율 차이</li>
+<li>허용 backpressure 시간</li>
+<li>순간 지연·jitter 흡수</li>
+<li>Clock domain crossing 여부</li>
+<li>Area / memory resource 제약</li>
+</ul>
+<h3 id="pointer-width">Pointer width<a class="heading-link" href="#pointer-width" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Address pointer: <code>$clog2(DEPTH)</code></li>
+<li>Full/empty 구분<ul>
+<li>wrap bit 추가</li>
+<li>또는 count 사용</li>
+</ul>
+</li>
+</ul>
+<h3 id="말하기-틀">말하기 틀<a class="heading-link" href="#말하기-틀" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li><code>Depth N-entry, width M-bit</code></li>
+<li><code>최대 burst와 producer/consumer 지연 차이를 흡수하도록 선정</code></li>
+<li><code>Pointer는 $clog2(N) bit, full/empty 구분용 wrap bit 또는 count 사용</code></li>
+</ul>
+</article></div>
+  </main>
+  <button class="back-to-top" type="button" data-back-to-top aria-label="맨 위로">↑</button>
+  <script src="assets/app.js" defer></script>
+</body>
+</html>

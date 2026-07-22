@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Board bring-up부터 계측, 문제 분리, 생산 불량 분석까지 정리합니다.">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/styles.css">
+  <title>보드 HW 검증과 양산 · 프라임마스 면접 준비</title>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">Interview Notes</a>
+    <button class="menu-button" type="button" data-menu-button aria-label="메뉴 열기" aria-expanded="false">메뉴</button>
+    <nav class="desktop-nav" data-nav aria-label="주요 메뉴"><a href="index.html">홈</a><a href="company-role.html">회사·직무</a><a href="portfolio.html">포트폴리오</a><a href="board-validation.html" aria-current="page">보드·양산</a><a href="interfaces.html">인터페이스</a><a href="riscv-plic.html">RISC-V</a><a href="uvm-dv.html">UVM·DV</a><a href="practice.html">실전 답변</a></nav>
+  </header>
+  <main class="page-shell">
+    <section class="page-hero">
+      <p class="eyebrow">Board Validation · Production</p>
+      <h1>보드 HW 검증과 양산</h1>
+      <p class="lede">Board bring-up부터 계측, 문제 분리, 생산 불량 분석까지 정리합니다.</p>
+    </section>
+    <div class="article-layout"><aside class="page-toc" aria-label="페이지 목차"><strong>이 페이지</strong><a href="#0-직무-이해">0. 직무 이해</a><a href="#1-시간이-없을-때-반드시-외울-10개">1. 시간이 없을 때 반드시 외울 10개</a><a href="#2-board-bring-up">2. Board Bring-up</a><a href="#3-기본-회로-pcb">3. 기본 회로·PCB</a><a href="#4-clock-reset-timing">4. Clock·Reset·Timing</a><a href="#8-fpga">8. FPGA</a><a href="#9-계측기">9. 계측기</a><a href="#10-양산-기초">10. 양산 기초</a><a href="#11-문제-분석-공통-틀">11. 문제 분석 공통 틀</a><a href="#12-내-경험과-연결">12. 내 경험과 연결</a><a href="#13-빠른-예상-질문">13. 빠른 예상 질문</a><a href="#14-최종-암기-카드">14. 최종 암기 카드</a></aside><article class="prose"><blockquote>
+<p><strong>문제 해결 순서</strong><br>증상 재현 → 전원·클록·리셋 → 부트 로그 → 인터페이스 → HW/SW 경계 → 계측 → 수정 → 회귀 검증 순으로 범위를 좁힌다.</p>
+</blockquote>
+<hr>
+<h2 id="0-직무-이해">0. 직무 이해<a class="heading-link" href="#0-직무-이해" aria-label="이 절 링크">#</a></h2>
+<h3 id="현재-확인된-표현">현재 확인된 표현<a class="heading-link" href="#현재-확인된-표현" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>보드 개발</li>
+<li>보드 제작</li>
+<li>HW 검증</li>
+<li>양산</li>
+<li>실제 CXL·SoC 검증</li>
+</ul>
+<h3 id="중립적인-직무-정의">중립적인 직무 정의<a class="heading-link" href="#중립적인-직무-정의" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>실제 SoC를 board와 system 환경에서 동작시킴</li>
+<li>Power·clock·reset·boot부터 interface·memory까지 검증</li>
+<li>HW·firmware·driver·software 문제를 분리</li>
+<li>검증 결과를 제품 안정화와 양산 test로 연결</li>
+</ul>
+<h3 id="개발-흐름에서-위치">개발 흐름에서 위치<a class="heading-link" href="#개발-흐름에서-위치" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">RTL Design
+→ UVM Verification
+→ Synthesis / Implementation
+→ GDS
+→ Fab / Packaging
+→ 실제 SoC
+→ Evaluation Board
+→ Bring-up
+→ 기능·성능·신뢰성 검증
+→ 양산 Test·불량 분석
+→ 제품 안정화
+</code></pre>
+<h3 id="면접용-한-줄">면접용 한 줄<a class="heading-link" href="#면접용-한-줄" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>UVM이 RTL 상태의 SoC를 simulation으로 검증한다면, 이 직무는 실제 SoC를 board와 software 환경에서 동작시키고 제품·양산 관점으로 검증하는 역할</li>
+</ul>
+<hr>
+<h2 id="1-시간이-없을-때-반드시-외울-10개">1. 시간이 없을 때 반드시 외울 10개<a class="heading-link" href="#1-시간이-없을-때-반드시-외울-10개" aria-label="이 절 링크">#</a></h2>
+<ol>
+<li>새 board bring-up 순서</li>
+<li>Multimeter·oscilloscope·logic analyzer 차이</li>
+<li>Decoupling capacitor의 목적</li>
+<li>Setup·hold·metastability·CDC</li>
+<li>PCIe link training·enumeration·BAR·DMA·MSI</li>
+<li>CXL.io·CXL.cache·CXL.mem</li>
+<li>Memory expansion·pooling·sharing</li>
+<li>DDR training과 memory test</li>
+<li>FPGA simulation과 실제 board 결과가 다른 이유</li>
+<li>EVT·DVT·PVT·MP·yield·ECO</li>
+</ol>
+<h3 id="답변-공통-구조">답변 공통 구조<a class="heading-link" href="#답변-공통-구조" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">정의
+→ 왜 필요한가
+→ 정상 동작 흐름
+→ 문제 발생 시 무엇을 확인하는가
+</code></pre>
+<hr>
+<h2 id="2-board-bring-up">2. Board Bring-up<a class="heading-link" href="#2-board-bring-up" aria-label="이 절 링크">#</a></h2>
+<h3 id="새-board의-기본-확인-순서">새 board의 기본 확인 순서<a class="heading-link" href="#새-board의-기본-확인-순서" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">1. 육안 검사
+2. 전원–GND short 확인
+3. Power rail·소비전류 확인
+4. Power sequence 확인
+5. Clock 확인
+6. Reset 확인
+7. Boot mode·strap 확인
+8. JTAG 연결
+9. UART boot log 확인
+10. Boot ROM·firmware 실행
+11. DDR initialization·training
+12. PCIe/CXL link-up
+13. Peripheral 기능
+14. 전체 기능·성능·장시간 test
+</code></pre>
+<h3 id="육안-검사">육안 검사<a class="heading-link" href="#육안-검사" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>부품 방향</li>
+<li>미실장·오실장</li>
+<li>Solder bridge</li>
+<li>Connector 손상</li>
+<li>PCB pattern·via 손상</li>
+<li>BOM·board revision 확인</li>
+</ul>
+<h3 id="power-전-인가-전">Power 전 인가 전<a class="heading-link" href="#power-전-인가-전" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>전원 rail과 GND resistance</li>
+<li>Short·continuity</li>
+<li>주요 regulator enable 상태</li>
+<li>Current limit을 설정한 bench supply 사용</li>
+</ul>
+<h3 id="power-인가-후">Power 인가 후<a class="heading-link" href="#power-인가-후" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>각 voltage rail</li>
+<li>허용 오차</li>
+<li>Power sequence</li>
+<li>Inrush current</li>
+<li>비정상 발열</li>
+<li>Ripple·noise</li>
+</ul>
+<h3 id="boot-실패-시-순서">Boot 실패 시 순서<a class="heading-link" href="#boot-실패-시-순서" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">Power
+→ Clock
+→ Reset
+→ Boot strap
+→ JTAG
+→ UART log
+→ Boot ROM·Flash
+→ DDR training
+→ Firmware·driver
+</code></pre>
+<h3 id="예상-질문">예상 질문<a class="heading-link" href="#예상-질문" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>새 보드를 처음 받으면 무엇부터 확인하는가?</li>
+<li>전원을 넣었는데 과전류가 흐르면 어떻게 하는가?</li>
+<li>UART log가 나오지 않으면 무엇을 확인하는가?</li>
+<li>SoC boot 실패를 HW와 SW로 어떻게 분리하는가?</li>
+<li>일부 board에서만 문제가 발생하면 어떻게 접근하는가?</li>
+</ul>
+<hr>
+<h2 id="3-기본-회로-pcb">3. 기본 회로·PCB<a class="heading-link" href="#3-기본-회로-pcb" aria-label="이 절 링크">#</a></h2>
+<h3 id="ldo와-dc-dc">LDO와 DC-DC<a class="heading-link" href="#ldo와-dc-dc" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>LDO<ul>
+<li>Linear regulator</li>
+<li>구조 단순</li>
+<li>Output noise가 상대적으로 작음</li>
+<li>Input-output 전압 차와 전류만큼 power loss</li>
+</ul>
+</li>
+<li>DC-DC<ul>
+<li>Switching regulator</li>
+<li>효율이 높음</li>
+<li>Inductor·switching 동작</li>
+<li>Ripple·EMI 관리 필요</li>
+</ul>
+</li>
+</ul>
+<h3 id="decoupling-capacitor">Decoupling capacitor<a class="heading-link" href="#decoupling-capacitor" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>IC power pin 가까이 배치</li>
+<li>Switching 순간 필요한 current를 국부 공급</li>
+<li>Power rail의 high-frequency noise 감소</li>
+<li>Trace inductance 때문에 멀리 있으면 효과 감소</li>
+</ul>
+<h3 id="bulk-capacitor">Bulk capacitor<a class="heading-link" href="#bulk-capacitor" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Board·rail 전체의 비교적 느리고 큰 load 변화 대응</li>
+<li>Decoupling capacitor보다 큰 capacitance 사용</li>
+</ul>
+<h3 id="pull-up-pull-down">Pull-up·Pull-down<a class="heading-link" href="#pull-up-pull-down" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Digital input이 floating되는 것을 방지</li>
+<li>Reset·boot strap·interrupt의 기본 level 결정</li>
+<li>너무 작은 resistance<ul>
+<li>Current 증가</li>
+</ul>
+</li>
+<li>너무 큰 resistance<ul>
+<li>Noise·rise time 문제 가능</li>
+</ul>
+</li>
+</ul>
+<h3 id="open-drain">Open-drain<a class="heading-link" href="#open-drain" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Device가 Low만 능동적으로 구동</li>
+<li>High는 pull-up resistor로 형성</li>
+<li>여러 device가 한 line을 공유하기 쉬움</li>
+<li>I2C SDA·SCL에서 사용</li>
+</ul>
+<h3 id="tri-state">Tri-state<a class="heading-link" href="#tri-state" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Logic 0</li>
+<li>Logic 1</li>
+<li>High impedance</li>
+<li>여러 device가 bus를 공유할 때 비선택 device가 line에서 빠짐</li>
+</ul>
+<h3 id="level-shifter">Level shifter<a class="heading-link" href="#level-shifter" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>서로 다른 voltage domain 사이 logic level 변환</li>
+<li>방향·속도·open-drain 여부 확인 필요</li>
+</ul>
+<h3 id="ground와-return-path">Ground와 Return path<a class="heading-link" href="#ground와-return-path" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Ground는 단순한 0V 표기가 아니라 current가 source로 돌아가는 경로</li>
+<li>High-speed signal의 return current가 끊기면 loop area·noise·EMI 증가</li>
+<li>Reference plane 연속성 중요</li>
+</ul>
+<h3 id="differential-pair">Differential pair<a class="heading-link" href="#differential-pair" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>두 signal의 voltage 차이로 data 판단</li>
+<li>Common-mode noise에 강함</li>
+<li>Pair 간 길이·간격·impedance 관리</li>
+<li>PCIe·CXL 등 high-speed serial interface에 사용</li>
+</ul>
+<h3 id="controlled-impedance-termination">Controlled impedance·Termination<a class="heading-link" href="#controlled-impedance-termination" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Trace impedance와 driver·receiver 조건이 맞지 않으면 reflection 발생</li>
+<li>Overshoot·undershoot·ringing·eye margin 감소 가능</li>
+<li>Termination은 reflection을 줄이기 위한 저항·network</li>
+</ul>
+<h3 id="signal-integrity">Signal Integrity<a class="heading-link" href="#signal-integrity" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Signal이 receiver까지 timing·voltage margin을 유지하며 전달되는지</li>
+<li>확인 대상<ul>
+<li>Reflection</li>
+<li>Crosstalk</li>
+<li>Jitter</li>
+<li>Attenuation</li>
+<li>Eye diagram</li>
+<li>Connector·via discontinuity</li>
+</ul>
+</li>
+</ul>
+<h3 id="power-integrity">Power Integrity<a class="heading-link" href="#power-integrity" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Load 변화에도 필요한 voltage를 안정적으로 공급하는지</li>
+<li>확인 대상<ul>
+<li>Droop</li>
+<li>Ripple</li>
+<li>PDN impedance</li>
+<li>Decoupling</li>
+<li>Regulator response</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="4-clock-reset-timing">4. Clock·Reset·Timing<a class="heading-link" href="#4-clock-reset-timing" aria-label="이 절 링크">#</a></h2>
+<h3 id="setup-time">Setup time<a class="heading-link" href="#setup-time" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Active clock edge 이전에 data가 안정되어야 하는 최소 시간</li>
+<li>위반 시 잘못된 sampling·metastability 가능</li>
+</ul>
+<h3 id="hold-time">Hold time<a class="heading-link" href="#hold-time" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Active clock edge 이후에도 data가 유지되어야 하는 최소 시간</li>
+</ul>
+<h3 id="metastability">Metastability<a class="heading-link" href="#metastability" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>비동기 signal이 clock edge 근처에서 변할 때 FF output이 일정 시간 0·1로 확정되지 않는 현상</li>
+<li>완전히 제거하기보다 발생 확률을 충분히 낮춤</li>
+</ul>
+<h3 id="cdc-대응">CDC 대응<a class="heading-link" href="#cdc-대응" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Single-bit level<ul>
+<li>2-FF synchronizer</li>
+</ul>
+</li>
+<li>Pulse<ul>
+<li>Pulse stretching</li>
+<li>Toggle synchronizer</li>
+<li>Handshake</li>
+</ul>
+</li>
+<li>Multi-bit data<ul>
+<li>Handshake</li>
+<li>Gray code</li>
+<li>Asynchronous FIFO</li>
+</ul>
+</li>
+<li>주의<ul>
+<li>Multi-bit bus를 bit별 2-FF synchronizer로 넘기면 data coherency 깨질 수 있음</li>
+</ul>
+</li>
+</ul>
+<h3 id="synchronous-reset">Synchronous reset<a class="heading-link" href="#synchronous-reset" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Clock edge에서 reset 반영</li>
+<li>Timing 분석이 명확</li>
+<li>Clock이 없으면 reset 반영되지 않음</li>
+</ul>
+<h3 id="asynchronous-reset">Asynchronous reset<a class="heading-link" href="#asynchronous-reset" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Clock과 무관하게 즉시 reset 가능</li>
+<li>Deassertion이 clock edge 근처이면 recovery/removal 문제 가능</li>
+<li>일반적인 안전 방식<ul>
+<li>Async assertion</li>
+<li>Sync deassertion</li>
+</ul>
+</li>
+</ul>
+<h3 id="jitter와-skew">Jitter와 Skew<a class="heading-link" href="#jitter와-skew" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Jitter<ul>
+<li>Clock edge가 이상적인 시점에서 시간축으로 흔들림</li>
+</ul>
+</li>
+<li>Skew<ul>
+<li>동일 clock이 서로 다른 지점에 도착하는 시간 차이</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="8-fpga">8. FPGA<a class="heading-link" href="#8-fpga" aria-label="이 절 링크">#</a></h2>
+<h3 id="개발-flow">개발 flow<a class="heading-link" href="#개발-flow" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">RTL
+→ Simulation
+→ Synthesis
+→ Constraint
+→ Placement
+→ Routing
+→ Static Timing Analysis
+→ Bitstream
+→ Board Programming
+→ ILA·실제 I/O 검증
+</code></pre>
+<h3 id="synthesis">Synthesis<a class="heading-link" href="#synthesis" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>RTL을 LUT·FF·BRAM·DSP 등 target FPGA resource로 변환</li>
+</ul>
+<h3 id="implementation">Implementation<a class="heading-link" href="#implementation" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Logic placement</li>
+<li>Physical routing</li>
+<li>Clock routing</li>
+</ul>
+<h3 id="timing-closure">Timing closure<a class="heading-link" href="#timing-closure" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>모든 setup·hold path가 timing constraint 만족</li>
+<li>개선<ul>
+<li>Pipeline</li>
+<li>Logic depth 감소</li>
+<li>Fan-out 관리</li>
+<li>Floorplan</li>
+<li>Constraint 검토</li>
+</ul>
+</li>
+</ul>
+<h3 id="주요-resource">주요 resource<a class="heading-link" href="#주요-resource" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>LUT</li>
+<li>FF</li>
+<li>BRAM</li>
+<li>DSP</li>
+<li>Clock resource</li>
+<li>I/O</li>
+</ul>
+<h3 id="simulation과-board가-다른-이유">Simulation과 board가 다른 이유<a class="heading-link" href="#simulation과-board가-다른-이유" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>실제 clock·reset 품질</li>
+<li>CDC·metastability</li>
+<li>I/O timing</li>
+<li>잘못되거나 빠진 constraint</li>
+<li>Signal·power integrity</li>
+<li>Peripheral initialization</li>
+<li>Pin assignment·voltage standard</li>
+<li>초기화되지 않은 state</li>
+<li>실제 data rate·backpressure</li>
+</ul>
+<h3 id="ila">ILA<a class="heading-link" href="#ila" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>FPGA 내부 signal을 실제 board에서 sampling</li>
+<li>Trigger condition으로 특정 문제 포착</li>
+<li>외부 oscilloscope와 함께 내부 digital state·외부 waveform correlation</li>
+</ul>
+<hr>
+<h2 id="9-계측기">9. 계측기<a class="heading-link" href="#9-계측기" aria-label="이 절 링크">#</a></h2>
+<h3 id="multimeter">Multimeter<a class="heading-link" href="#multimeter" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>DC voltage</li>
+<li>Resistance</li>
+<li>Continuity</li>
+<li>정적 current 확인</li>
+<li>전원 rail·short·connector 확인</li>
+</ul>
+<h3 id="oscilloscope">Oscilloscope<a class="heading-link" href="#oscilloscope" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>시간에 따른 analog waveform</li>
+<li>Clock·reset</li>
+<li>Power ripple·droop</li>
+<li>Overshoot·ringing</li>
+<li>Rise·fall time</li>
+<li>Jitter 관찰</li>
+</ul>
+<h3 id="logic-analyzer">Logic analyzer<a class="heading-link" href="#logic-analyzer" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>여러 digital signal의 logic timing</li>
+<li>SPI·I2C·UART protocol decode</li>
+<li>긴 시간의 event sequence 확인</li>
+</ul>
+<h3 id="jtag">JTAG<a class="heading-link" href="#jtag" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Device programming</li>
+<li>CPU debug</li>
+<li>Register·memory access</li>
+<li>Boundary scan</li>
+</ul>
+<h3 id="uart-console">UART console<a class="heading-link" href="#uart-console" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Boot log</li>
+<li>Firmware state</li>
+<li>Error code</li>
+<li>가장 먼저 확보하기 좋은 software 관찰점</li>
+</ul>
+<h3 id="pcie-cxl-protocol-analyzer">PCIe/CXL protocol analyzer<a class="heading-link" href="#pcie-cxl-protocol-analyzer" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Link·packet·transaction 관찰</li>
+<li>Training·configuration·error·performance 분석</li>
+</ul>
+<h3 id="면접용-비교">면접용 비교<a class="heading-link" href="#면접용-비교" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Multimeter<ul>
+<li>정적인 voltage·resistance·연결 상태</li>
+</ul>
+</li>
+<li>Oscilloscope<ul>
+<li>실제 waveform 품질·timing</li>
+</ul>
+</li>
+<li>Logic analyzer<ul>
+<li>다수 digital signal의 logic·protocol 흐름</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="10-양산-기초">10. 양산 기초<a class="heading-link" href="#10-양산-기초" aria-label="이 절 링크">#</a></h2>
+<h3 id="개발-양산-단계">개발·양산 단계<a class="heading-link" href="#개발-양산-단계" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Prototype<ul>
+<li>초기 동작·concept 확인</li>
+</ul>
+</li>
+<li>EVT<ul>
+<li>Engineering Validation Test</li>
+<li>설계가 의도대로 동작하는지</li>
+</ul>
+</li>
+<li>DVT<ul>
+<li>Design Validation Test</li>
+<li>전체 spec·corner·신뢰성 검증</li>
+</ul>
+</li>
+<li>PVT<ul>
+<li>Production Validation Test</li>
+<li>실제 생산 공정·fixture·test flow 검증</li>
+</ul>
+</li>
+<li>MP<ul>
+<li>Mass Production</li>
+</ul>
+</li>
+</ul>
+<h3 id="dfm-dft">DFM·DFT<a class="heading-link" href="#dfm-dft" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>DFM<ul>
+<li>제조하기 쉬운 설계</li>
+<li>공정 capability·부품·조립·검사 고려</li>
+</ul>
+</li>
+<li>DFT<ul>
+<li>생산 후 test하기 쉬운 설계</li>
+<li>Test point·JTAG·loopback·self-test·fixture 접근성</li>
+</ul>
+</li>
+</ul>
+<h3 id="yield">Yield<a class="heading-link" href="#yield" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>생산 수량 중 정상 제품의 비율</li>
+<li>낮은 yield 분석<ul>
+<li>특정 board revision</li>
+<li>특정 lot·부품</li>
+<li>공정·SMT</li>
+<li>Test fixture</li>
+<li>설계 margin</li>
+</ul>
+</li>
+</ul>
+<h3 id="bom-avl">BOM·AVL<a class="heading-link" href="#bom-avl" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>BOM<ul>
+<li>제품에 필요한 부품 목록·수량·part number</li>
+</ul>
+</li>
+<li>AVL<ul>
+<li>승인된 vendor·대체 부품 목록</li>
+</ul>
+</li>
+<li>대체 부품 사용 시<ul>
+<li>Electrical spec</li>
+<li>Footprint</li>
+<li>Timing·power·temperature</li>
+<li>Firmware compatibility 재검증</li>
+</ul>
+</li>
+</ul>
+<h3 id="eco">ECO<a class="heading-link" href="#eco" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Engineering Change Order</li>
+<li>회로·PCB·부품·문서 변경을 통제</li>
+<li>변경 이유·영향·검증 결과·revision 관리</li>
+</ul>
+<h3 id="fa-rma">FA·RMA<a class="heading-link" href="#fa-rma" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>FA<ul>
+<li>Failure Analysis</li>
+<li>고장 mode와 root cause 분석</li>
+</ul>
+</li>
+<li>RMA<ul>
+<li>출하 후 반품된 제품 처리·분석</li>
+</ul>
+</li>
+</ul>
+<h3 id="생산-불량-분석-흐름">생산 불량 분석 흐름<a class="heading-link" href="#생산-불량-분석-흐름" aria-label="이 절 링크">#</a></h3>
+<pre><code class="language-text">불량 증상 분류
+→ 재현 가능 여부
+→ 정상 sample과 비교
+→ Lot·부품·공정·board revision correlation
+→ Power·clock·reset·interface 측정
+→ Rework·swap test
+→ Root cause
+→ ECO·공정 수정·test 항목 추가
+→ 재발 방지 검증
+</code></pre>
+<hr>
+<h2 id="11-문제-분석-공통-틀">11. 문제 분석 공통 틀<a class="heading-link" href="#11-문제-분석-공통-틀" aria-label="이 절 링크">#</a></h2>
+<h3 id="8단계">8단계<a class="heading-link" href="#8단계" aria-label="이 절 링크">#</a></h3>
+<ol>
+<li>증상과 재현 조건 정의</li>
+<li>정상 기준·golden sample과 비교</li>
+<li>Power·clock·reset부터 확인</li>
+<li>HW·firmware·driver·software 경계 분리</li>
+<li>Log·register·waveform·계측 결과 수집</li>
+<li>한 변수씩 바꾸며 원인 축소</li>
+<li>수정 후 동일 조건과 corner condition 재검증</li>
+<li>재현 절차·root cause·조치 결과 문서화</li>
+</ol>
+<h3 id="원인-분리-축">원인 분리 축<a class="heading-link" href="#원인-분리-축" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Silicon</li>
+<li>Package</li>
+<li>Board·PCB</li>
+<li>Power·clock·reset</li>
+<li>Signal integrity</li>
+<li>Firmware</li>
+<li>Driver·OS</li>
+<li>Application</li>
+<li>Test fixture·측정 환경</li>
+</ul>
+<h3 id="swap-test">Swap test<a class="heading-link" href="#swap-test" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>정상 SoC + 불량 board</li>
+<li>불량 의심 SoC + 정상 board</li>
+<li>정상 cable·power·memory로 교체</li>
+<li>문제가 component를 따라가는지 board를 따라가는지 확인</li>
+</ul>
+<h3 id="좋은-답변-표현">좋은 답변 표현<a class="heading-link" href="#좋은-답변-표현" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>처음부터 한 원인으로 단정하지 않음</li>
+<li>재현 조건과 정상 기준을 먼저 고정</li>
+<li>가장 하위 기반인 power·clock·reset부터 확인</li>
+<li>HW와 SW 경계마다 관찰 가능한 register·log·signal 확보</li>
+<li>수정 후 재발·corner condition까지 확인</li>
+</ul>
+<hr>
+<h2 id="12-내-경험과-연결">12. 내 경험과 연결<a class="heading-link" href="#12-내-경험과-연결" aria-label="이 절 링크">#</a></h2>
+<h3 id="fpga-video-filtering">FPGA Video Filtering<a class="heading-link" href="#fpga-video-filtering" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Zynq PS·PL 통합</li>
+<li>Camera–memory–filter–LCD end-to-end path</li>
+<li>Line buffer·double buffering·VSYNC</li>
+<li>Throughput·tearing 문제 분석</li>
+<li>Python golden model</li>
+<li>Testbench camera modeling</li>
+<li>실제 FPGA board 검증</li>
+</ul>
+<h3 id="risc-v-mini-mcu">RISC-V Mini MCU<a class="heading-link" href="#risc-v-mini-mcu" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>CPU·AXI-Lite·APB</li>
+<li>DMA·PLIC·interrupt</li>
+<li>UART bootloader·firmware</li>
+<li>Register·memory map</li>
+<li>HW/SW end-to-end integration</li>
+</ul>
+<h3 id="embedded">Embedded<a class="heading-link" href="#embedded" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Datasheet 기반 GPIO·timer·UART·SPI·I2C</li>
+<li>Peripheral initialization</li>
+<li>Interrupt·DMA</li>
+<li>실제 board I/O</li>
+</ul>
+<h3 id="pos-printer-수리">POS·Printer 수리<a class="heading-link" href="#pos-printer-수리" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>증상 확인</li>
+<li>전원·배선·부품 원인 분리</li>
+<li>분해·납땜·부품 교체</li>
+<li>재조립·정상 동작 확인</li>
+<li>고객사 communication</li>
+</ul>
+<h3 id="과장하지-않을-것">과장하지 않을 것<a class="heading-link" href="#과장하지-않을-것" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>실제 PCB 양산을 주도했다고 말하지 않음</li>
+<li>PCIe/CXL protocol analyzer 사용 경험을 만들지 않음</li>
+<li>DDR training을 직접 구현했다고 말하지 않음</li>
+<li>계측기 사용 수준을 실제 경험 범위 이상으로 확대하지 않음</li>
+</ul>
+<h3 id="안전한-표현">안전한 표현<a class="heading-link" href="#안전한-표현" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>PCB 설계 도구와 회로 기초를 학습</li>
+<li>직접 경험은 FPGA·embedded board 검증과 장비 수리·납땜</li>
+<li>양산은 직접 경험보다 개발 단계와 불량 분석 절차 중심으로 준비</li>
+<li>새로운 interface도 datasheet·register·log·계측 결과로 접근</li>
+</ul>
+<hr>
+<h2 id="13-빠른-예상-질문">13. 빠른 예상 질문<a class="heading-link" href="#13-빠른-예상-질문" aria-label="이 절 링크">#</a></h2>
+<h3 id="board">Board<a class="heading-link" href="#board" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>새 board bring-up 순서를 설명해보세요.</li>
+<li>전원 인가 직후 과전류가 발생하면 어떻게 하겠습니까?</li>
+<li>SoC가 boot되지 않을 때 확인 순서는?</li>
+<li>UART log가 없으면 어떻게 원인을 찾습니까?</li>
+<li>정상 board와 불량 board를 어떻게 비교합니까?</li>
+</ul>
+<h3 id="circuit-timing">Circuit·Timing<a class="heading-link" href="#circuit-timing" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>Decoupling capacitor는 왜 필요합니까?</li>
+<li>Pull-up resistor의 역할은?</li>
+<li>Open-drain은 무엇입니까?</li>
+<li>Setup·hold time을 설명해보세요.</li>
+<li>Metastability와 CDC 대응 방법은?</li>
+<li>Differential pair와 impedance matching이 필요한 이유는?</li>
+</ul>
+<h3 id="pcie-cxl">PCIe·CXL<a class="heading-link" href="#pcie-cxl" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>PCIe enumeration은 무엇입니까?</li>
+<li>BAR와 MMIO 관계는?</li>
+<li>DMA를 사용하는 이유는?</li>
+<li>PCIe link가 올라오지 않으면 무엇을 봅니까?</li>
+<li>CXL.io·cache·mem 차이는?</li>
+<li>CXL Type 1·2·3 차이는?</li>
+<li>Expansion·pooling·sharing 차이는?</li>
+</ul>
+<h3 id="memory-fpga">Memory·FPGA<a class="heading-link" href="#memory-fpga" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>DDR training은 왜 합니까?</li>
+<li>Memory test pattern은 무엇을 사용하겠습니까?</li>
+<li>Simulation에서는 되는데 board에서 안 되는 이유는?</li>
+<li>Timing closure란 무엇입니까?</li>
+<li>ILA와 oscilloscope를 각각 언제 사용합니까?</li>
+</ul>
+<h3 id="양산-불량">양산·불량<a class="heading-link" href="#양산-불량" aria-label="이 절 링크">#</a></h3>
+<ul>
+<li>EVT·DVT·PVT 차이는?</li>
+<li>Yield가 갑자기 낮아지면 어떻게 분석합니까?</li>
+<li>대체 부품을 적용할 때 무엇을 검증합니까?</li>
+<li>재현되지 않는 field failure를 어떻게 접근합니까?</li>
+<li>수정 후 재발 방지는 어떻게 확인합니까?</li>
+</ul>
+<hr>
+<h2 id="14-최종-암기-카드">14. 최종 암기 카드<a class="heading-link" href="#14-최종-암기-카드" aria-label="이 절 링크">#</a></h2>
+<pre><code class="language-text">Bring-up
+Visual → Short → Power → Clock → Reset → Boot → DDR → PCIe/CXL → Function
+
+Debug
+재현 → 정상 비교 → 경계 분리 → Log/Register/Waveform → 한 변수 → 재검증
+
+PCIe
+Training → Enumeration → BAR/MMIO → Driver → DMA → MSI
+
+CXL
+io = 설정 / cache = Device가 Host memory / mem = Host가 Device memory
+
+양산
+EVT → DVT → PVT → MP / Yield → FA → ECO → 재발 방지
+</code></pre>
+</article></div>
+  </main>
+  <button class="back-to-top" type="button" data-back-to-top aria-label="맨 위로">↑</button>
+  <script src="assets/app.js" defer></script>
+</body>
+</html>
