@@ -1,0 +1,9 @@
+{
+  "head": { "text": "UART 8-N-1 Frame" },
+  "signal": [
+    { "name": "TX/RX", "wave": "1.0.=.=.=.=.=.=.=.1", "data": ["Start", "D0", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "Stop"] },
+    { "name": "Sample", "wave": "0..10..10..10..10..10" }
+  ],
+  "foot": { "text": "Idle high, start low, sample near the center of each bit" },
+  "config": { "hscale": 2 }
+}

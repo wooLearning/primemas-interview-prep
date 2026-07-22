@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+    <title>SPI Deep Dive</title>
+    <style>
+        :root {
+            --bg: #f4fbf7;
+            --text: #112234;
+            --muted: #5b6d81;
+            --accent: #059669;
+            --accent-2: #0f766e;
+            --red: #ef4444;
+            --blue: #2563eb;
+            --orange: #ea580c;
+            --line: rgba(148, 163, 184, 0.18);
+            --shadow: 0 22px 54px rgba(5, 150, 105, 0.12);
+        }
+        * { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; }
+        h1, h2, h3, p, ul { margin: 0; }
+        a { color: inherit; text-decoration: none; }
+        table { border-collapse: collapse; }
+        th, td { vertical-align: top; }
+        ul { padding-left: 1.2rem; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at top left, rgba(5, 150, 105, 0.14), transparent 24%),
+                radial-gradient(circle at top right, rgba(37, 99, 235, 0.10), transparent 24%),
+                linear-gradient(180deg, #fbfffd 0%, var(--bg) 100%);
+        }
+        .mono { font-family: Consolas, "SFMono-Regular", "Liberation Mono", monospace; }
+        .panel {
+            background: rgba(255,255,255,0.94);
+            border: 1px solid rgba(214, 222, 234, 0.95);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(12px);
+        }
+        .grid-backdrop {
+            background-image:
+                linear-gradient(var(--line) 1px, transparent 1px),
+                linear-gradient(90deg, var(--line) 1px, transparent 1px);
+            background-size: 26px 26px;
+        }
+        .sticky-nav { position: sticky; top: 16px; }
+        .scan { stroke-dasharray: 14 9; animation: flow 1.5s ease-in-out infinite; }
+        .scan-slow { stroke-dasharray: 14 9; animation: flow 2.5s ease-in-out infinite; }
+        .pulse { animation: pulse 2s ease-in-out infinite; }
+        .float { animation: float 4.5s ease-in-out infinite; }
+        .hero-node-active {
+            animation: heroPulse 2.2s ease-in-out infinite;
+            transform-origin: center;
+            transform-box: fill-box;
+        }
+        .hero-label-glow { animation: fadeBlink 1.8s ease-in-out infinite; }
+        .packet-right {
+            animation: travelRight 2.7s ease-in-out infinite;
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+        .packet-left {
+            animation: travelLeft 2.7s ease-in-out infinite;
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+        .packet-delay-1 { animation-delay: 0.6s; }
+        .packet-delay-2 { animation-delay: 1.2s; }
+        .packet-delay-3 { animation-delay: 1.8s; }
+        .wave-marker { animation: edgeFlash 2.2s ease-in-out infinite; }
+        .sample-column { animation: columnPulse 2.2s ease-in-out infinite; }
+        .sample-delay-1 { animation-delay: 0.3s; }
+        .sample-delay-2 { animation-delay: 0.6s; }
+        .sample-delay-3 { animation-delay: 0.9s; }
+        .sample-delay-4 { animation-delay: 1.2s; }
+        .sample-delay-5 { animation-delay: 1.5s; }
+        .sample-delay-6 { animation-delay: 1.8s; }
+        .sample-delay-7 { animation-delay: 2.1s; }
+        .mini-wire { stroke-dasharray: 10 7; animation: flow 2.8s ease-in-out infinite; }
+        .mini-active-box { animation: pulse 2.4s ease-in-out infinite; }
+        .mode-toggle-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+        .mode-btn {
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #334155;
+            border-radius: 9999px;
+            padding: 0.75rem 1rem;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 180ms ease;
+        }
+        .mode-btn:hover {
+            background: #ecfdf5;
+            border-color: #6ee7b7;
+            transform: translateY(-1px);
+        }
+        .mode-btn.active {
+            background: #059669;
+            border-color: #059669;
+            color: #ffffff;
+            box-shadow: 0 10px 22px rgba(5, 150, 105, 0.18);
+        }
+        .mode-table-row.active {
+            background: #ecfdf5;
+            color: #064e3b;
+        }
+        .mode-panel { display: none; }
+        .mode-panel.active { display: block; }
+        .mode-hero-note {
+            display: inline-flex;
+            align-items: center;
+            border-radius: 9999px;
+            background: #ecfdf5;
+            color: #047857;
+            font-size: 0.875rem;
+            font-weight: 700;
+            padding: 0.5rem 1rem;
+        }
+        .timing-sample-guide {
+            animation: guideBlink 1.9s ease-in-out infinite;
+        }
+        .shine::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(120deg, transparent, rgba(255,255,255,0.45), transparent);
+            transform: translateX(-130%);
+            animation: shine 7s linear infinite;
+            pointer-events: none;
+        }
+        .shine { position: relative; overflow: hidden; }
+        [class~="relative"] { position: relative; }
+        [class~="absolute"] { position: absolute; }
+        [class~="inset-0"] { inset: 0; }
+        [class~="block"] { display: block; }
+        [class~="flex"] { display: flex; }
+        [class~="grid"] { display: grid; }
+        [class~="w-full"] { width: 100%; }
+        [class~="h-fit"] { height: fit-content; }
+        [class~="min-w-[860px]"] { min-width: 860px; }
+        [class~="max-w-7xl"] { max-width: 80rem; }
+        [class~="max-w-4xl"] { max-width: 56rem; }
+        [class~="max-w-3xl"] { max-width: 48rem; }
+        [class~="mx-auto"] { margin-left: auto; margin-right: auto; }
+        [class~="opacity-60"] { opacity: 0.6; }
+        [class~="mt-3"] { margin-top: 0.75rem; }
+        [class~="mt-4"] { margin-top: 1rem; }
+        [class~="mt-5"] { margin-top: 1.25rem; }
+        [class~="mt-6"] { margin-top: 1.5rem; }
+        [class~="mt-8"] { margin-top: 2rem; }
+        [class~="px-3"] { padding-left: 0.75rem; padding-right: 0.75rem; }
+        [class~="px-4"] { padding-left: 1rem; padding-right: 1rem; }
+        [class~="px-5"] { padding-left: 1.25rem; padding-right: 1.25rem; }
+        [class~="px-6"] { padding-left: 1.5rem; padding-right: 1.5rem; }
+        [class~="py-2"] { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+        [class~="py-3"] { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+        [class~="py-12"] { padding-top: 3rem; padding-bottom: 3rem; }
+        [class~="p-4"] { padding: 1rem; }
+        [class~="p-5"] { padding: 1.25rem; }
+        [class~="p-6"] { padding: 1.5rem; }
+        [class~="gap-3"] { gap: 0.75rem; }
+        [class~="gap-4"] { gap: 1rem; }
+        [class~="gap-5"] { gap: 1.25rem; }
+        [class~="gap-6"] { gap: 1.5rem; }
+        [class~="gap-8"] { gap: 2rem; }
+        [class~="space-y-2"] > * + * { margin-top: 0.5rem; }
+        [class~="space-y-3"] > * + * { margin-top: 0.75rem; }
+        [class~="space-y-4"] > * + * { margin-top: 1rem; }
+        [class~="space-y-8"] > * + * { margin-top: 2rem; }
+        [class~="items-center"] { align-items: center; }
+        [class~="justify-between"] { justify-content: space-between; }
+        [class~="flex-wrap"] { flex-wrap: wrap; }
+        [class~="overflow-hidden"] { overflow: hidden; }
+        [class~="overflow-x-auto"] { overflow-x: auto; }
+        [class~="rounded-full"] { border-radius: 9999px; }
+        [class~="rounded-xl"] { border-radius: 0.75rem; }
+        [class~="rounded-2xl"] { border-radius: 1rem; }
+        [class~="rounded-[24px]"] { border-radius: 24px; }
+        [class~="rounded-[28px]"] { border-radius: 28px; }
+        [class~="rounded-[30px]"] { border-radius: 30px; }
+        [class~="border"] { border-width: 1px; border-style: solid; }
+        [class~="border-b"] { border-bottom-width: 1px; border-bottom-style: solid; }
+        [class~="border-slate-200"] { border-color: #e2e8f0; }
+        [class~="border-slate-300"] { border-color: #cbd5e1; }
+        [class~="border-emerald-100"] { border-color: #d1fae5; }
+        [class~="bg-white"] { background-color: #ffffff; }
+        [class~="bg-slate-50"] { background-color: #f8fafc; }
+        [class~="bg-slate-900"] { background-color: #0f172a; }
+        [class~="bg-emerald-600"] { background-color: #059669; }
+        [class~="bg-emerald-50"] { background-color: #ecfdf5; }
+        [class~="bg-emerald-50/75"] { background-color: rgba(236, 253, 245, 0.75); }
+        [class~="bg-orange-50"] { background-color: #fff7ed; }
+        [class~="bg-orange-500"] { background-color: #f97316; }
+        [class~="text-left"] { text-align: left; }
+        [class~="text-white"] { color: #ffffff; }
+        [class~="text-slate-500"] { color: #64748b; }
+        [class~="text-slate-600"] { color: #475569; }
+        [class~="text-slate-700"] { color: #334155; }
+        [class~="text-slate-900"] { color: #0f172a; }
+        [class~="text-slate-950"] { color: #020617; }
+        [class~="text-emerald-700"] { color: #047857; }
+        [class~="text-emerald-900"] { color: #064e3b; }
+        [class~="text-orange-700"] { color: #c2410c; }
+        [class~="text-xs"] { font-size: 0.75rem; line-height: 1rem; }
+        [class~="text-sm"] { font-size: 0.875rem; line-height: 1.25rem; }
+        [class~="text-lg"] { font-size: 1.125rem; line-height: 1.75rem; }
+        [class~="text-xl"] { font-size: 1.25rem; line-height: 1.75rem; }
+        [class~="text-3xl"] { font-size: 1.875rem; line-height: 2.25rem; }
+        [class~="text-4xl"] { font-size: 2.25rem; line-height: 2.5rem; }
+        [class~="font-semibold"] { font-weight: 600; }
+        [class~="font-bold"] { font-weight: 700; }
+        [class~="leading-tight"] { line-height: 1.15; }
+        [class~="leading-7"] { line-height: 1.75rem; }
+        [class~="leading-8"] { line-height: 2rem; }
+        [class~="uppercase"] { text-transform: uppercase; }
+        [class~="tracking-[0.24em]"] { letter-spacing: 0.24em; }
+        [class~="transition"] { transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease; }
+        [class~="hover:bg-emerald-700"]:hover { background-color: #047857; }
+        [class~="hover:bg-slate-800"]:hover { background-color: #1e293b; }
+        [class~="hover:bg-orange-600"]:hover { background-color: #ea580c; }
+        [class~="hover:bg-slate-100"]:hover { background-color: #f1f5f9; }
+        [class~="hover:bg-emerald-50"]:hover { background-color: #ecfdf5; }
+        [class~="divide-y"] > * + * { border-top-width: 1px; border-top-style: solid; }
+        [class~="divide-slate-200"] > * + * { border-top-color: #e2e8f0; }
+        @media (min-width: 768px) {
+            [class~="md:py-16"] { padding-top: 4rem; padding-bottom: 4rem; }
+            [class~="md:p-6"] { padding: 1.5rem; }
+            [class~="md:p-8"] { padding: 2rem; }
+            [class~="md:text-6xl"] { font-size: 3.75rem; line-height: 1; }
+            [class~="md:grid-cols-2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            [class~="md:grid-cols-3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        @media (min-width: 1024px) {
+            [class~="lg:grid-cols-[1.02fr_0.98fr]"] { grid-template-columns: 1.02fr 0.98fr; }
+            [class~="lg:grid-cols-[260px_minmax(0,1fr)]"] { grid-template-columns: 260px minmax(0, 1fr); }
+        }
+        @media (min-width: 1280px) {
+            [class~="xl:grid-cols-[1.05fr_0.95fr]"] { grid-template-columns: 1.05fr 0.95fr; }
+            [class~="xl:grid-cols-3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            [class~="xl:grid-cols-4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        }
+        @keyframes flow { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
+        @keyframes pulse { 0%,100% { opacity: 0.5; } 50% { opacity: 1; } }
+        @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+        @keyframes shine { 0% { transform: translateX(-130%); } 100% { transform: translateX(130%); } }
+        @keyframes heroPulse {
+            0%, 100% { filter: drop-shadow(0 0 0 rgba(5,150,105,0.00)); }
+            50% { filter: drop-shadow(0 0 16px rgba(5,150,105,0.28)); }
+        }
+        @keyframes fadeBlink {
+            0%, 100% { opacity: 0.42; }
+            50% { opacity: 1; }
+        }
+        @keyframes travelRight {
+            0% { transform: translateX(0); opacity: 0; }
+            12% { opacity: 1; }
+            88% { opacity: 1; }
+            100% { transform: translateX(268px); opacity: 0; }
+        }
+        @keyframes travelLeft {
+            0% { transform: translateX(0); opacity: 0; }
+            12% { opacity: 1; }
+            88% { opacity: 1; }
+            100% { transform: translateX(-268px); opacity: 0; }
+        }
+        @keyframes edgeFlash {
+            0%, 100% { opacity: 0.18; }
+            50% { opacity: 1; }
+        }
+        @keyframes columnPulse {
+            0%, 100% { opacity: 0.12; }
+            50% { opacity: 0.82; }
+        }
+        @keyframes guideBlink {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+    </style>
+</head>
+<body id="top">
+    <a href="../communication.html" aria-label="면접 준비 통신 페이지로 돌아가기" style="position:fixed;right:16px;bottom:16px;z-index:1000;padding:11px 15px;border:1px solid rgba(148,163,184,.35);border-radius:999px;background:rgba(255,255,255,.94);box-shadow:0 8px 24px rgba(15,23,42,.14);font-size:13px;font-weight:700;color:#142033;backdrop-filter:blur(12px)">← 면접 노트</a>
+    <header class="relative overflow-hidden border-b border-slate-200">
+        <div class="absolute inset-0 grid-backdrop opacity-60"></div>
+        <div class="relative max-w-7xl mx-auto px-6 py-12 md:py-16">
+            <div class="flex flex-wrap items-center gap-3 text-sm">
+                <a href="communiactionsystem.html" class="rounded-full border border-slate-300 bg-white px-4 py-2 font-semibold text-slate-700">허브</a>
+                <a href="uart.html" class="rounded-full border border-slate-300 bg-white px-4 py-2 font-semibold text-slate-700">UART</a>
+                <a href="i2c.html" class="rounded-full border border-slate-300 bg-white px-4 py-2 font-semibold text-slate-700">I2C</a>
+            </div>
+            <div class="mt-8 grid gap-8 lg:grid-cols-[1.02fr_0.98fr]">
+                <div>
+                    <p class="mono text-sm font-semibold text-emerald-700">SPI PAGE / PDF ENHANCED</p>
+                    <h1 class="mt-3 max-w-4xl text-4xl font-bold leading-tight text-slate-950 md:text-6xl">
+                        SPI를 버스 구조,
+                        모드, 프레임,
+                        타이밍까지 시각적으로 이해하기
+                    </h1>
+                    <p class="mt-6 max-w-3xl text-lg leading-8 text-slate-600">
+                        Microchip의 <em>Getting Started with SPI</em>와 TI의 <em>Understanding the SPI Bus</em>를 참고해
+                        토폴로지, MOSI/MISO 용어, 4가지 모드, 24-bit 예시 프레임, CS 유지 조건까지 반영했습니다.
+                    </p>
+                    <div class="mt-8 flex flex-wrap gap-3">
+                        <a href="#topology" class="rounded-full bg-emerald-600 px-5 py-3 font-semibold text-white transition hover:bg-emerald-700">버스 토폴로지</a>
+                        <a href="#modes" class="rounded-full bg-slate-900 px-5 py-3 font-semibold text-white transition hover:bg-slate-800">SPI 모드</a>
+                        <a href="#frame24" class="rounded-full bg-orange-500 px-5 py-3 font-semibold text-white transition hover:bg-orange-600">24-bit 프레임</a>
+                    </div>
+                </div>
+                <div class="panel rounded-[30px] p-5 md:p-6">
+                    <svg viewBox="0 0 920 540" class="w-full" aria-label="SPI controller peripherals bus diagram">
+                        <defs>
+                            <marker id="arrow-clock" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+                                <path d="M0,0 L12,6 L0,12 Z" fill="#b45309"></path>
+                            </marker>
+                            <marker id="arrow-mosi" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+                                <path d="M0,0 L12,6 L0,12 Z" fill="#16a34a"></path>
+                            </marker>
+                            <marker id="arrow-miso" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+                                <path d="M0,0 L12,6 L0,12 Z" fill="#3b82f6"></path>
+                            </marker>
+                            <marker id="arrow-cs" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+                                <path d="M0,0 L12,6 L0,12 Z" fill="#111827"></path>
+                            </marker>
+                        </defs>
+
+                        <rect x="28" y="28" width="864" height="484" rx="30" fill="#f7fffb" stroke="#d1fae5"></rect>
+                        <text x="68" y="66" fill="#047857" font-size="15" font-weight="700">SPI 기본 연결: SCLK, MOSI, MISO는 공유되고 SS는 장치마다 따로 연결됩니다.</text>
+
+                        <rect x="70" y="98" width="220" height="176" rx="0" fill="#d9f99d" fill-opacity="0.45" stroke="#111827" stroke-width="2.5"></rect>
+                        <text x="180" y="176" text-anchor="middle" fill="#0f172a" font-size="30" font-weight="700">SPI</text>
+                        <text x="180" y="216" text-anchor="middle" fill="#0f172a" font-size="30" font-weight="700">Controller</text>
+
+                        <text x="278" y="140" text-anchor="end" fill="#475569" font-size="16" font-weight="700">SCLK</text>
+                        <text x="278" y="176" text-anchor="end" fill="#475569" font-size="16" font-weight="700">MOSI</text>
+                        <text x="278" y="212" text-anchor="end" fill="#475569" font-size="16" font-weight="700">MISO</text>
+                        <text x="278" y="248" text-anchor="end" fill="#111827" font-size="16" font-weight="700">SS0</text>
+                        <text x="278" y="284" text-anchor="end" fill="#111827" font-size="16" font-weight="700">SS1</text>
+                        <text x="278" y="320" text-anchor="end" fill="#111827" font-size="16" font-weight="700">SS2</text>
+
+                        <rect x="438" y="82" width="204" height="116" rx="0" fill="#bfdbfe" fill-opacity="0.7" stroke="#111827" stroke-width="2.5"></rect>
+                        <rect x="438" y="230" width="204" height="116" rx="0" fill="#bfdbfe" fill-opacity="0.7" stroke="#111827" stroke-width="2.5"></rect>
+                        <rect x="438" y="378" width="204" height="116" rx="0" fill="#bfdbfe" fill-opacity="0.7" stroke="#111827" stroke-width="2.5"></rect>
+
+                        <text x="456" y="118" fill="#334155" font-size="16" font-weight="700">SCLK</text>
+                        <text x="456" y="152" fill="#334155" font-size="16" font-weight="700">MOSI</text>
+                        <text x="456" y="186" fill="#334155" font-size="16" font-weight="700">MISO</text>
+                        <text x="456" y="220" fill="#111827" font-size="16" font-weight="700">SS</text>
+
+                        <text x="456" y="266" fill="#334155" font-size="16" font-weight="700">SCLK</text>
+                        <text x="456" y="300" fill="#334155" font-size="16" font-weight="700">MOSI</text>
+                        <text x="456" y="334" fill="#334155" font-size="16" font-weight="700">MISO</text>
+                        <text x="456" y="368" fill="#111827" font-size="16" font-weight="700">SS</text>
+
+                        <text x="456" y="414" fill="#334155" font-size="16" font-weight="700">SCLK</text>
+                        <text x="456" y="448" fill="#334155" font-size="16" font-weight="700">MOSI</text>
+                        <text x="456" y="482" fill="#334155" font-size="16" font-weight="700">MISO</text>
+                        <text x="456" y="516" fill="#111827" font-size="16" font-weight="700">SS</text>
+
+                        <text x="580" y="147" text-anchor="middle" fill="#0f172a" font-size="22" font-weight="700">SPI Peripheral #1</text>
+                        <text x="580" y="295" text-anchor="middle" fill="#0f172a" font-size="22" font-weight="700">SPI Peripheral #2</text>
+                        <text x="580" y="443" text-anchor="middle" fill="#0f172a" font-size="22" font-weight="700">SPI Peripheral #3</text>
+
+                        <line x1="290" y1="132" x2="358" y2="132" stroke="#b45309" stroke-width="4" marker-end="url(#arrow-clock)"></line>
+                        <line x1="358" y1="132" x2="358" y2="408" stroke="#b45309" stroke-width="4"></line>
+                        <line x1="358" y1="132" x2="438" y2="132" stroke="#b45309" stroke-width="4" marker-end="url(#arrow-clock)"></line>
+                        <line x1="358" y1="280" x2="438" y2="280" stroke="#b45309" stroke-width="4" marker-end="url(#arrow-clock)"></line>
+                        <line x1="358" y1="428" x2="438" y2="428" stroke="#b45309" stroke-width="4" marker-end="url(#arrow-clock)"></line>
+
+                        <line x1="290" y1="168" x2="388" y2="168" stroke="#16a34a" stroke-width="4" marker-end="url(#arrow-mosi)"></line>
+                        <line x1="388" y1="168" x2="388" y2="444" stroke="#16a34a" stroke-width="4"></line>
+                        <line x1="388" y1="168" x2="438" y2="168" stroke="#16a34a" stroke-width="4" marker-end="url(#arrow-mosi)"></line>
+                        <line x1="388" y1="316" x2="438" y2="316" stroke="#16a34a" stroke-width="4" marker-end="url(#arrow-mosi)"></line>
+                        <line x1="388" y1="464" x2="438" y2="464" stroke="#16a34a" stroke-width="4" marker-end="url(#arrow-mosi)"></line>
+
+                        <line x1="438" y1="202" x2="412" y2="202" stroke="#3b82f6" stroke-width="4"></line>
+                        <line x1="412" y1="202" x2="412" y2="480" stroke="#3b82f6" stroke-width="4"></line>
+                        <line x1="412" y1="202" x2="290" y2="202" stroke="#3b82f6" stroke-width="4" marker-end="url(#arrow-miso)"></line>
+                        <line x1="438" y1="350" x2="412" y2="350" stroke="#3b82f6" stroke-width="4"></line>
+                        <line x1="412" y1="350" x2="290" y2="350" stroke="#3b82f6" stroke-width="4" marker-end="url(#arrow-miso)"></line>
+                        <line x1="438" y1="498" x2="412" y2="498" stroke="#3b82f6" stroke-width="4"></line>
+                        <line x1="412" y1="498" x2="290" y2="498" stroke="#3b82f6" stroke-width="4" marker-end="url(#arrow-miso)"></line>
+                        <line x1="290" y1="498" x2="290" y2="202" stroke="#3b82f6" stroke-width="4"></line>
+
+                        <line x1="290" y1="238" x2="438" y2="238" stroke="#111827" stroke-width="4" marker-end="url(#arrow-cs)"></line>
+                        <line x1="290" y1="274" x2="340" y2="274" stroke="#111827" stroke-width="4"></line>
+                        <line x1="340" y1="274" x2="340" y2="386" stroke="#111827" stroke-width="4"></line>
+                        <line x1="340" y1="386" x2="438" y2="386" stroke="#111827" stroke-width="4" marker-end="url(#arrow-cs)"></line>
+                        <line x1="290" y1="310" x2="316" y2="310" stroke="#111827" stroke-width="4"></line>
+                        <line x1="316" y1="310" x2="316" y2="534" stroke="#111827" stroke-width="4"></line>
+                        <line x1="316" y1="534" x2="438" y2="534" stroke="#111827" stroke-width="4" marker-end="url(#arrow-cs)"></line>
+
+                        <rect x="686" y="172" width="178" height="252" rx="0" fill="#ffffff" stroke="#67e8f9" stroke-width="1.8"></rect>
+                        <rect x="700" y="190" width="68" height="28" rx="0" fill="#d9f99d" fill-opacity="0.45" stroke="#111827" stroke-width="2"></rect>
+                        <text x="786" y="211" fill="#0f172a" font-size="16" font-weight="700">SPI Controller</text>
+                        <rect x="700" y="244" width="68" height="28" rx="0" fill="#bfdbfe" fill-opacity="0.7" stroke="#111827" stroke-width="2"></rect>
+                        <text x="786" y="265" fill="#0f172a" font-size="16" font-weight="700">SPI Peripheral</text>
+                        <line x1="700" y1="312" x2="760" y2="312" stroke="#b45309" stroke-width="4" marker-end="url(#arrow-clock)"></line>
+                        <text x="778" y="319" fill="#0f172a" font-size="16" font-weight="700">SPI Clock</text>
+                        <line x1="700" y1="356" x2="760" y2="356" stroke="#16a34a" stroke-width="4" marker-end="url(#arrow-mosi)"></line>
+                        <text x="778" y="363" fill="#0f172a" font-size="16" font-weight="700">Controller Output</text>
+                        <line x1="700" y1="392" x2="760" y2="392" stroke="#3b82f6" stroke-width="4" marker-end="url(#arrow-miso)"></line>
+                        <text x="778" y="399" fill="#0f172a" font-size="16" font-weight="700">Controller Input</text>
+                        <line x1="700" y1="428" x2="760" y2="428" stroke="#111827" stroke-width="4" marker-end="url(#arrow-cs)"></line>
+                        <text x="778" y="435" fill="#0f172a" font-size="16" font-weight="700">Chip Select</text>
+
+                        <text x="460" y="510" text-anchor="middle" fill="#0f172a" font-size="18" font-weight="700">Figure 1. Example SPI Bus</text>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6 py-12">
+        <div class="grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">
+            <aside class="sticky-nav h-fit">
+                <nav class="panel rounded-[28px] p-5">
+                    <p class="mono text-xs font-bold uppercase tracking-[0.24em] text-slate-500">Sections</p>
+                    <div class="mt-4 space-y-2 text-sm">
+                        <a href="#basics" class="block rounded-xl px-3 py-2 text-slate-700 transition hover:bg-slate-100">기초 개념</a>
+                        <a href="#topology" class="block rounded-xl px-3 py-2 text-slate-700 transition hover:bg-emerald-50">버스 토폴로지</a>
+                        <a href="#modes" class="block rounded-xl px-3 py-2 text-slate-700 transition hover:bg-emerald-50">4가지 SPI 모드</a>
+                        <a href="#frame24" class="block rounded-xl px-3 py-2 text-slate-700 transition hover:bg-emerald-50">24-bit 프레임</a>
+                        <a href="#timing" class="block rounded-xl px-3 py-2 text-slate-700 transition hover:bg-emerald-50">타이밍</a>
+                        <a href="#advanced" class="block rounded-xl px-3 py-2 text-slate-700 transition hover:bg-emerald-50">심화</a>
+                    </div>
+                </nav>
+            </aside>
+
+            <div class="space-y-8">
+                <section id="basics" class="panel rounded-[28px] p-6 md:p-8">
+                    <h2 class="text-3xl font-bold text-slate-950">기초 개념</h2>
+                    <div class="mt-6 grid gap-6 xl:grid-cols-[1.05fr_0.95fr]">
+                        <div class="space-y-4 text-sm leading-8 text-slate-700">
+                            <p>SPI는 동기식 직렬 통신입니다. Controller가 SCLK를 만들고, 선택된 Peripheral이 그 클럭에 맞춰 데이터를 주고받습니다.</p>
+                            <p>보통 <strong>SCLK</strong>, <strong>MOSI</strong>, <strong>MISO</strong>, <strong>CS</strong> 네 종류의 신호를 사용합니다. 여기서는 가장 익숙한 MOSI/MISO 기준으로 설명합니다.</p>
+                            <p>중요한 점은 SPI가 <strong>표준 프레임 형식을 강제하지 않는다</strong>는 것입니다. 어느 비트가 읽기/쓰기인지, 주소는 몇 비트인지, 총 프레임 길이는 얼마인지는 장치 데이터시트가 결정합니다.</p>
+                        </div>
+                        <div class="rounded-[24px] border border-emerald-100 bg-emerald-50 p-5">
+                            <h3 class="text-xl font-bold text-emerald-900">PDF에서 바로 보강된 포인트</h3>
+                            <ul class="mt-4 space-y-3 text-sm leading-7 text-slate-700">
+                                <li>Controller / Peripheral 구조</li>
+                                <li>MOSI / MISO 신호 명칭</li>
+                                <li>Independent CS, Daisy Chain, 3-Wire SPI</li>
+                                <li>Mode 0-3와 CPOL / CPHA</li>
+                                <li>24-bit 고정 프레임 예시</li>
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="topology" class="panel rounded-[28px] p-6 md:p-8">
+                    <h2 class="text-3xl font-bold text-slate-950">버스 토폴로지</h2>
+                    <div class="mt-6 grid gap-5 xl:grid-cols-4">
+                        <article class="rounded-[24px] border border-emerald-100 bg-emerald-50/75 p-5">
+                            <svg viewBox="0 0 220 120" class="w-full">
+                                <rect x="10" y="36" width="66" height="48" rx="12" fill="#ffffff" stroke="#86efac"></rect>
+                                <rect x="144" y="36" width="66" height="48" rx="12" fill="#ffffff" stroke="#86efac"></rect>
+                                <line x1="76" y1="48" x2="144" y2="48" stroke="#ef4444" stroke-width="4"></line>
+                                <line x1="76" y1="60" x2="144" y2="60" stroke="#2563eb" stroke-width="4"></line>
+                                <line x1="76" y1="72" x2="144" y2="72" stroke="#ea580c" stroke-width="4"></line>
+                                <line x1="76" y1="84" x2="144" y2="84" stroke="#059669" stroke-width="4"></line>
+                            </svg>
+                            <h3 class="text-xl font-bold text-emerald-900">1:1 연결</h3>
+                            <p class="mt-3 text-sm leading-7 text-slate-700">Controller와 Peripheral 하나만 연결합니다. 배선이 단순하고 디버깅이 가장 쉽습니다.</p>
+                        </article>
+                        <article class="rounded-[24px] border border-slate-200 bg-white p-5">
+                            <svg viewBox="0 0 220 120" class="w-full">
+                                <rect x="8" y="36" width="60" height="48" rx="12" fill="#ffffff" stroke="#bbf7d0"></rect>
+                                <rect x="144" y="10" width="62" height="28" rx="10" fill="#ffffff" stroke="#bbf7d0"></rect>
+                                <rect x="144" y="46" width="62" height="28" rx="10" fill="#ecfdf5" stroke="#34d399"></rect>
+                                <rect x="144" y="82" width="62" height="28" rx="10" fill="#ffffff" stroke="#bbf7d0"></rect>
+                                <line x1="68" y1="50" x2="144" y2="50" stroke="#ef4444" stroke-width="3.5"></line>
+                                <line x1="68" y1="62" x2="144" y2="62" stroke="#2563eb" stroke-width="3.5"></line>
+                                <line x1="68" y1="74" x2="144" y2="74" stroke="#ea580c" stroke-width="3.5"></line>
+                                <line x1="68" y1="60" x2="144" y2="24" stroke="#bbf7d0" stroke-width="3"></line>
+                                <line x1="68" y1="60" x2="144" y2="60" stroke="#059669" stroke-width="4"></line>
+                                <line x1="68" y1="60" x2="144" y2="96" stroke="#bbf7d0" stroke-width="3"></line>
+                            </svg>
+                            <h3 class="text-xl font-bold text-slate-900">Independent CS</h3>
+                            <p class="mt-3 text-sm leading-7 text-slate-700">SCLK, MOSI, MISO를 공유하고 장치별로 독립 CS를 둡니다. 가장 일반적인 구조입니다.</p>
+                        </article>
+                        <article class="rounded-[24px] border border-slate-200 bg-white p-5">
+                            <svg viewBox="0 0 220 120" class="w-full">
+                                <rect x="8" y="36" width="60" height="48" rx="12" fill="#ffffff" stroke="#bbf7d0"></rect>
+                                <rect x="92" y="36" width="38" height="48" rx="12" fill="#ffffff" stroke="#bbf7d0"></rect>
+                                <rect x="140" y="36" width="38" height="48" rx="12" fill="#ffffff" stroke="#bbf7d0"></rect>
+                                <rect x="188" y="36" width="24" height="48" rx="12" fill="#ecfdf5" stroke="#34d399"></rect>
+                                <line x1="68" y1="48" x2="92" y2="48" stroke="#ef4444" stroke-width="3.5"></line>
+                                <line x1="68" y1="60" x2="92" y2="60" stroke="#2563eb" stroke-width="3.5"></line>
+                                <line x1="68" y1="72" x2="92" y2="72" stroke="#ea580c" stroke-width="3.5"></line>
+                                <line x1="68" y1="84" x2="188" y2="84" stroke="#059669" stroke-width="3.5"></line>
+                                <line x1="130" y1="60" x2="140" y2="60" stroke="#2563eb" stroke-width="3.5"></line>
+                                <line x1="178" y1="60" x2="188" y2="60" stroke="#2563eb" stroke-width="3.5"></line>
+                            </svg>
+                            <h3 class="text-xl font-bold text-slate-900">Daisy Chain</h3>
+                            <p class="mt-3 text-sm leading-7 text-slate-700">장치를 직렬로 연결해 한 개의 CS로 전체 체인을 제어합니다. CS는 줄지만 전체 프레임 길이가 길어집니다.</p>
+                        </article>
+                        <article class="rounded-[24px] border border-slate-200 bg-white p-5">
+                            <svg viewBox="0 0 220 120" class="w-full">
+                                <rect x="10" y="36" width="66" height="48" rx="12" fill="#ffffff" stroke="#bbf7d0"></rect>
+                                <rect x="144" y="36" width="66" height="48" rx="12" fill="#ecfeff" stroke="#99f6e4"></rect>
+                                <line x1="76" y1="48" x2="144" y2="48" stroke="#ef4444" stroke-width="4"></line>
+                                <line x1="76" y1="84" x2="144" y2="84" stroke="#059669" stroke-width="4"></line>
+                                <line x1="76" y1="66" x2="144" y2="66" stroke="#0f766e" stroke-width="4"></line>
+                                <text x="110" y="62" text-anchor="middle" fill="#0f766e" font-size="12" font-weight="700">DIO</text>
+                            </svg>
+                            <h3 class="text-xl font-bold text-slate-900">3-Wire SPI</h3>
+                            <p class="mt-3 text-sm leading-7 text-slate-700">MOSI와 MISO를 하나의 DIO로 합칩니다. 배선은 줄지만 방향 제어와 프로토콜 이해가 더 중요합니다.</p>
+                        </article>
+                    </div>
+                </section>
+
+                <section id="modes" class="panel rounded-[28px] p-6 md:p-8">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <h2 class="text-3xl font-bold text-slate-950">4가지 SPI 모드</h2>
+                        <span class="rounded-full bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700">CPOL + CPHA</span>
+                    </div>
+                    <p class="mt-5 text-sm leading-7 text-slate-700">
+                        공식 문서 기준으로 <strong>CPOL</strong>은 클럭의 유휴 상태를, <strong>CPHA</strong>는 첫 번째 에지와 두 번째 에지 중 어느 에지에서 데이터를 샘플링할지를 결정합니다.
+                        Microchip은 이를 <strong>Leading Edge</strong>와 <strong>Trailing Edge</strong>로 정리하며, 데이터는 샘플링 에지와 반대 에지에서 준비되도록 설명합니다.
+                    </p>
+                    <div class="mt-6 overflow-hidden rounded-[24px] border border-slate-200 bg-white">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-50 text-slate-600">
+                                <tr>
+                                    <th class="px-4 py-3 font-semibold">Mode</th>
+                                    <th class="px-4 py-3 font-semibold">CPOL</th>
+                                    <th class="px-4 py-3 font-semibold">CPHA</th>
+                                    <th class="px-4 py-3 font-semibold">Idle</th>
+                                    <th class="px-4 py-3 font-semibold">Leading Edge</th>
+                                    <th class="px-4 py-3 font-semibold">Trailing Edge</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200 text-slate-700">
+                                <tr id="mode-row-0" class="mode-table-row active"><td class="px-4 py-3 font-semibold">0</td><td class="px-4 py-3">0</td><td class="px-4 py-3">0</td><td class="px-4 py-3">Low</td><td class="px-4 py-3">Rising, sample</td><td class="px-4 py-3">Falling, setup</td></tr>
+                                <tr id="mode-row-1" class="mode-table-row"><td class="px-4 py-3 font-semibold">1</td><td class="px-4 py-3">0</td><td class="px-4 py-3">1</td><td class="px-4 py-3">Low</td><td class="px-4 py-3">Rising, setup</td><td class="px-4 py-3">Falling, sample</td></tr>
+                                <tr id="mode-row-2" class="mode-table-row"><td class="px-4 py-3 font-semibold">2</td><td class="px-4 py-3">1</td><td class="px-4 py-3">0</td><td class="px-4 py-3">High</td><td class="px-4 py-3">Falling, sample</td><td class="px-4 py-3">Rising, setup</td></tr>
+                                <tr id="mode-row-3" class="mode-table-row"><td class="px-4 py-3 font-semibold">3</td><td class="px-4 py-3">1</td><td class="px-4 py-3">1</td><td class="px-4 py-3">High</td><td class="px-4 py-3">Falling, setup</td><td class="px-4 py-3">Rising, sample</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                        <article class="rounded-[24px] border border-emerald-100 bg-emerald-50 p-5">
+                            <h3 class="text-xl font-bold text-emerald-900">CPOL</h3>
+                            <p class="mt-3 text-sm leading-7 text-slate-700">CPOL은 클럭이 쉬고 있을 때 기본 레벨을 의미합니다. 0이면 Idle Low, 1이면 Idle High입니다.</p>
+                        </article>
+                        <article class="rounded-[24px] border border-slate-200 bg-white p-5">
+                            <h3 class="text-xl font-bold text-slate-900">CPHA</h3>
+                            <p class="mt-3 text-sm leading-7 text-slate-700">CPHA는 첫 번째 에지에서 바로 샘플링할지, 아니면 두 번째 에지에서 샘플링할지를 뜻합니다. 그래서 동일한 CPOL이라도 Mode 0과 1, Mode 2와 3의 읽는 시점이 달라집니다.</p>
+                        </article>
+                        <article class="rounded-[24px] border border-slate-200 bg-white p-5">
+                            <h3 class="text-xl font-bold text-slate-900">Leading / Trailing</h3>
+                            <p class="mt-3 text-sm leading-7 text-slate-700">Microchip 문서처럼 first edge를 Leading, second edge를 Trailing으로 보면 표를 더 쉽게 읽을 수 있습니다. CPOL이 바뀌면 first edge가 rising인지 falling인지도 함께 바뀝니다.</p>
+                        </article>
+                        <article class="rounded-[24px] border border-slate-200 bg-white p-5">
+                            <h3 class="text-xl font-bold text-slate-900">실수 포인트</h3>
+                            <p class="mt-3 text-sm leading-7 text-slate-700">Master와 Slave의 모드가 다르면 비트가 한 칸 밀리거나 첫 비트가 깨져 보입니다. 이런 현상은 데이터가 틀린 게 아니라 샘플링 순간이 어긋난 경우가 많습니다.</p>
+                        </article>
+                    </div>
+                    <div class="mt-6 rounded-[24px] border border-slate-200 bg-white p-5">
+                        <h3 class="text-xl font-bold text-slate-900">데이터시트를 읽을 때 보는 순서</h3>
+                        <div class="mt-4 grid gap-4 md:grid-cols-3">
+                            <div class="rounded-2xl bg-slate-50 p-4 text-sm leading-7 text-slate-700"><strong class="text-slate-900">1. Idle Level</strong><br>클럭이 평소 Low인지 High인지 먼저 확인하면 CPOL이 정해집니다.</div>
+                            <div class="rounded-2xl bg-slate-50 p-4 text-sm leading-7 text-slate-700"><strong class="text-slate-900">2. Sample Edge</strong><br>데이터를 언제 읽는지 보면 CPHA가 결정됩니다. 어떤 데이터시트는 sample/read, 어떤 데이터시트는 latch/capture라고 씁니다.</div>
+                            <div class="rounded-2xl bg-slate-50 p-4 text-sm leading-7 text-slate-700"><strong class="text-slate-900">3. CS Timing</strong><br>CS가 프레임 전체 동안 Low여야 하는지, 바이트마다 올려도 되는지도 꼭 같이 확인해야 합니다.</div>
+                        </div>
+                    </div>
+                    <p class="mt-5 text-sm leading-7 text-slate-700">
+                        PDF에서도 강조하듯이, 양쪽 장치는 같은 모드로 맞아야 합니다. 그렇지 않으면 샘플링 에지가 어긋나서 비트가 한 칸 밀린 것처럼 읽힐 수 있습니다.
+                    </p>
+                </section>
+
+                <section id="frame24" class="panel rounded-[28px] p-6 md:p-8">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <h2 class="text-3xl font-bold text-slate-950">24-bit 트랜잭션 예시</h2>
+                        <span class="rounded-full bg-orange-50 px-4 py-2 text-sm font-semibold text-orange-700">TI 문서 기반 예시</span>
+                    </div>
+                    <p class="mt-5 text-sm leading-7 text-slate-700">
+                        TI 문서는 실제 디바이스가 <strong>24-bit fixed transaction format</strong>를 사용하며 <strong>MSB first</strong>, <strong>Mode 0</strong>로 동작한다고 설명합니다.
+                        또한 <strong>CS는 24비트 전체 동안 Low로 유지</strong>되어야 합니다.
+                    </p>
+                    <div class="mt-6 overflow-x-auto">
+                        <svg viewBox="0 0 980 250" class="min-w-[860px] w-full">
+                            <rect x="120" y="64" width="240" height="86" rx="18" fill="#dcfce7" stroke="#86efac" stroke-width="2"></rect>
+                            <rect x="360" y="64" width="220" height="86" rx="18" fill="#dbeafe" stroke="#93c5fd" stroke-width="2"></rect>
+                            <rect x="580" y="64" width="260" height="86" rx="18" fill="#ffedd5" stroke="#fdba74" stroke-width="2"></rect>
+                            <text x="240" y="48" text-anchor="middle" fill="#15803d" font-size="14" font-weight="700">First Byte</text>
+                            <text x="470" y="48" text-anchor="middle" fill="#1d4ed8" font-size="14" font-weight="700">Second Byte</text>
+                            <text x="710" y="48" text-anchor="middle" fill="#c2410c" font-size="14" font-weight="700">Third Byte</text>
+                            <text x="240" y="98" text-anchor="middle" fill="#14532d" font-size="16" font-weight="700">R/W + Feature Address</text>
+                            <text x="470" y="98" text-anchor="middle" fill="#1e3a8a" font-size="16" font-weight="700">Port / Multi-Port</text>
+                            <text x="710" y="98" text-anchor="middle" fill="#9a3412" font-size="16" font-weight="700">Data D7 ... D0</text>
+                            <text x="240" y="124" text-anchor="middle" fill="#166534" font-size="13">B23 ... B16</text>
+                            <text x="470" y="124" text-anchor="middle" fill="#1d4ed8" font-size="13">B15 ... B8</text>
+                            <text x="710" y="124" text-anchor="middle" fill="#ea580c" font-size="13">B7 ... B0</text>
+                            <line x1="120" y1="190" x2="840" y2="190" stroke="#059669" stroke-width="5"></line>
+                            <text x="480" y="180" text-anchor="middle" fill="#047857" font-size="14" font-weight="700">CS stays low during the full 24-bit transaction</text>
+                            <line x1="120" y1="190" x2="120" y2="216" stroke="#059669" stroke-width="4"></line>
+                            <line x1="840" y1="190" x2="840" y2="216" stroke="#059669" stroke-width="4"></line>
+                        </svg>
+                    </div>
+                    <div class="mt-6 grid gap-4 md:grid-cols-3">
+                        <div class="rounded-2xl bg-slate-50 p-4 text-sm leading-7 text-slate-700"><strong class="text-slate-900">쓰기 프레임</strong><br>첫 비트가 Write를 의미하고, 뒤쪽 필드로 주소와 데이터를 전달합니다.</div>
+                        <div class="rounded-2xl bg-slate-50 p-4 text-sm leading-7 text-slate-700"><strong class="text-slate-900">읽기 프레임</strong><br>명령과 더미 데이터를 보내는 동안 반대 방향에서는 상태나 읽기 데이터가 동시에 돌아올 수 있습니다.</div>
+                        <div class="rounded-2xl bg-slate-50 p-4 text-sm leading-7 text-slate-700"><strong class="text-slate-900">주의</strong><br>프레임 중간에 CS를 올리면 장치가 트랜잭션을 잘못 해석할 수 있습니다.</div>
+                    </div>
+                </section>
+
+                <section id="timing" class="panel rounded-[28px] p-6 md:p-8">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <h2 id="timing-title" class="text-3xl font-bold text-slate-950">Mode 0 타이밍</h2>
+                        <span id="timing-badge" class="rounded-full bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700">CPOL=0, CPHA=0</span>
+                    </div>
+                    <div class="mt-5 mode-hero-note" id="timing-note">현재 선택: Mode 0</div>
+                    <div class="mt-6 mode-toggle-bar">
+                        <button type="button" class="mode-btn active" data-mode="0">Mode 0</button>
+                        <button type="button" class="mode-btn" data-mode="1">Mode 1</button>
+                        <button type="button" class="mode-btn" data-mode="2">Mode 2</button>
+                        <button type="button" class="mode-btn" data-mode="3">Mode 3</button>
+                    </div>
+                    <div id="mode-panel-0" class="mode-panel active" data-mode-panel="0">
+                        <div class="mt-6 overflow-x-auto">
+                            <img src="wavedrom/spi-mode-0.svg" alt="WaveDrom Mode 0 timing" class="min-w-[860px] w-full">
+                        </div>
+                        <p class="mt-3 text-sm leading-7 text-slate-600">WaveJSON 소스: <a href="wavedrom/spi-mode-0.json" class="font-semibold text-emerald-700">spi-mode-0.json</a></p>
+                        <div class="mt-6 grid gap-4 md:grid-cols-3">
+                            <div class="rounded-2xl bg-slate-50 p-4 text-sm leading-7 text-slate-700"><strong class="text-slate-900">Mode 0</strong><br>클럭은 Idle Low이고, Rising Edge에서 샘플링합니다.</div>
+                            <div class="rounded-2xl bg-slate-50 p-4 text-sm leading-7 text-slate-700"><strong class="text-slate-900">Full-Duplex</strong><br>각 클럭마다 MOSI와 MISO에서 동시에 1비트씩 이동합니다.</div>
+                            <div class="rounded-2xl bg-slate-50 p-4 text-sm leading-7 text-slate-700"><strong class="text-slate-900">타이밍 조건</strong><br>고속일수록 setup/hold time, MISO valid time, SS(CS) setup/hold를 지켜야 합니다.</div>
+                        </div>
+                    </div>
+                    <div id="mode-panel-1" class="mode-panel" data-mode-panel="1">
+                        <div class="mt-6 overflow-x-auto">
+                            <img src="wavedrom/spi-mode-1.svg" alt="WaveDrom Mode 1 timing" class="min-w-[860px] w-full">
+                        </div>
+                        <p class="mt-3 text-sm leading-7 text-slate-600">WaveJSON 소스: <a href="wavedrom/spi-mode-1.json" class="font-semibold text-emerald-700">spi-mode-1.json</a></p>
+                        <div class="mt-6 grid gap-4 md:grid-cols-3"><div class="rounded-2xl bg-slate-50 p-4 text-sm leading-7 text-slate-700"><strong class="text-slate-900">Mode 1</strong><br>클럭은 Idle Low이지만 Falling Edge에서 샘플링합니다.</div><div class="rounded-2xl bg-slate-50 p-4 text-sm leading-7 text-slate-700"><strong class="text-slate-900">First Edge</strong><br>첫 번째 Rising Edge에서는 데이터가 준비되고, 다음 Falling Edge에서 읽습니다.</div><div class="rounded-2xl bg-slate-50 p-4 text-sm leading-7 text-slate-700"><strong class="text-slate-900">실무 메모</strong><br>Mode 0 장치와 헷갈리기 쉬워서 첫 비트가 어긋난 것처럼 보일 때 가장 먼저 확인하는 모드입니다.</div></div>
+                    </div>
+                    <div id="mode-panel-2" class="mode-panel" data-mode-panel="2">
+                        <div class="mt-6 overflow-x-auto">
+                            <img src="wavedrom/spi-mode-2.svg" alt="WaveDrom Mode 2 timing" class="min-w-[860px] w-full">
+                        </div>
+                        <p class="mt-3 text-sm leading-7 text-slate-600">WaveJSON 소스: <a href="wavedrom/spi-mode-2.json" class="font-semibold text-emerald-700">spi-mode-2.json</a></p>
+                        <div class="mt-6 grid gap-4 md:grid-cols-3"><div class="rounded-2xl bg-slate-50 p-4 text-sm leading-7 text-slate-700"><strong class="text-slate-900">Mode 2</strong><br>클럭은 Idle High이고, 첫 번째 Falling Edge에서 샘플링합니다.</div><div class="rounded-2xl bg-slate-50 p-4 text-sm leading-7 text-slate-700"><strong class="text-slate-900">Clock Idle</strong><br>평상시 High 상태이므로 SCLK 파형이 위쪽에서 시작합니다.</div><div class="rounded-2xl bg-slate-50 p-4 text-sm leading-7 text-slate-700"><strong class="text-slate-900">Setup Edge</strong><br>반대편 Rising Edge에서 다음 비트를 준비합니다.</div></div>
+                    </div>
+                    <div id="mode-panel-3" class="mode-panel" data-mode-panel="3">
+                        <div class="mt-6 overflow-x-auto">
+                            <img src="wavedrom/spi-mode-3.svg" alt="WaveDrom Mode 3 timing" class="min-w-[860px] w-full">
+                        </div>
+                        <p class="mt-3 text-sm leading-7 text-slate-600">WaveJSON 소스: <a href="wavedrom/spi-mode-3.json" class="font-semibold text-emerald-700">spi-mode-3.json</a></p>
+                        <div class="mt-6 grid gap-4 md:grid-cols-3"><div class="rounded-2xl bg-slate-50 p-4 text-sm leading-7 text-slate-700"><strong class="text-slate-900">Mode 3</strong><br>클럭은 Idle High이고, Rising Edge에서 샘플링합니다.</div><div class="rounded-2xl bg-slate-50 p-4 text-sm leading-7 text-slate-700"><strong class="text-slate-900">CPHA=1</strong><br>첫 번째 Falling Edge에서 데이터를 준비하고, 다음 Rising Edge에서 읽습니다.</div><div class="rounded-2xl bg-slate-50 p-4 text-sm leading-7 text-slate-700"><strong class="text-slate-900">대응 장치</strong><br>일부 센서와 디스플레이 컨트롤러는 Mode 3를 기본값으로 쓰므로 초기화 코드에서 반드시 맞춰야 합니다.</div></div>
+                    </div>
+                </section>
+
+                <section id="advanced" class="panel rounded-[28px] p-6 md:p-8">
+                    <h2 class="text-3xl font-bold text-slate-950">심화</h2>
+                    <div class="mt-6 grid gap-6 xl:grid-cols-3">
+                        <article class="rounded-[24px] border border-emerald-100 bg-emerald-50/75 p-5">
+                            <h3 class="text-xl font-bold text-emerald-900">장치별 최대 속도</h3>
+                            <p class="mt-3 text-sm leading-7 text-slate-700">Controller는 빠르게 돌릴 수 있어도 Peripheral의 최대 SCLK 조건을 넘으면 오류가 납니다. 장치별 최대 주파수를 따로 관리해야 합니다.</p>
+                        </article>
+                        <article class="rounded-[24px] border border-slate-200 bg-white p-5">
+                            <h3 class="text-xl font-bold text-slate-900">MISO High-Z</h3>
+                            <p class="mt-3 text-sm leading-7 text-slate-700">선택되지 않은 장치의 MISO가 정말 High-Z인지 확인해야 합니다. 그렇지 않으면 여러 장치가 동시에 버스를 밀어 충돌이 발생할 수 있습니다.</p>
+                        </article>
+                        <article class="rounded-[24px] border border-slate-200 bg-white p-5">
+                            <h3 class="text-xl font-bold text-slate-900">레지스터 재설정</h3>
+                            <p class="mt-3 text-sm leading-7 text-slate-700">동일한 버스에 여러 장치를 붙이면 CPOL, CPHA, 비트 순서, 프레임 길이가 장치마다 다를 수 있습니다. 장치 전환 때 설정도 함께 바꿔야 합니다.</p>
+                        </article>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+    <script>
+        (function () {
+            const modeMeta = {
+                0: { title: "Mode 0 타이밍", badge: "CPOL=0, CPHA=0", note: "현재 선택: Mode 0" },
+                1: { title: "Mode 1 타이밍", badge: "CPOL=0, CPHA=1", note: "현재 선택: Mode 1" },
+                2: { title: "Mode 2 타이밍", badge: "CPOL=1, CPHA=0", note: "현재 선택: Mode 2" },
+                3: { title: "Mode 3 타이밍", badge: "CPOL=1, CPHA=1", note: "현재 선택: Mode 3" }
+            };
+            const buttons = Array.from(document.querySelectorAll(".mode-btn"));
+            const rows = Array.from(document.querySelectorAll(".mode-table-row"));
+            const panels = Array.from(document.querySelectorAll(".mode-panel"));
+            const title = document.getElementById("timing-title");
+            const badge = document.getElementById("timing-badge");
+            const note = document.getElementById("timing-note");
+
+            function setMode(mode) {
+                buttons.forEach((btn) => btn.classList.toggle("active", btn.dataset.mode === String(mode)));
+                rows.forEach((row) => row.classList.toggle("active", row.id === "mode-row-" + mode));
+                panels.forEach((panel) => panel.classList.toggle("active", panel.dataset.modePanel === String(mode)));
+                title.textContent = modeMeta[mode].title;
+                badge.textContent = modeMeta[mode].badge;
+                note.textContent = modeMeta[mode].note;
+            }
+
+            buttons.forEach((btn) => {
+                btn.addEventListener("click", function () {
+                    setMode(this.dataset.mode);
+                });
+            });
+        }());
+    </script>
+</body>
+</html>

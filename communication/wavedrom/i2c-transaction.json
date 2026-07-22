@@ -1,0 +1,9 @@
+{
+  "head": { "text": "I2C Transaction  |  START -> Address + R/W -> ACK -> Data -> STOP" },
+  "signal": [
+    { "name": "SCL", "wave": "1.0.1.0.1.0.1.0.1.0.1.0.1.0.1.0.1." },
+    { "name": "SDA", "wave": "1.0.=.=.=.=.=.=.=.=.=.=.1", "data": ["START", "A6", "A5", "A4", "A3", "A2", "A1", "A0", "R/W", "ACK", "D7", "D6", "D5", "D4..D0", "STOP"] }
+  ],
+  "foot": { "text": "SDA must remain stable while SCL is high except for START and STOP" },
+  "config": { "hscale": 2 }
+}

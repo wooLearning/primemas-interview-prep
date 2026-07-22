@@ -1,0 +1,13 @@
+{
+  "head": { "text": "SPI Mode 1  |  CPOL=0  CPHA=1" },
+  "signal": [
+    { "name": "Cycle #", "wave": "x========x", "data": ["1", "2", "3", "4", "5", "6", "7", "8"] },
+    { "name": "SS", "wave": "10.......1" },
+    { "name": "SCK", "wave": "0p.......0" },
+    { "name": "sampling", "wave": "00010101010101010100", "period": 0.5 },
+    { "name": "MISO", "wave": "z========z", "data": ["Q7", "Q6", "Q5", "Q4", "Q3", "Q2", "Q1", "Q0"] },
+    { "name": "MOSI", "wave": "x========x", "data": ["B7", "B6", "B5", "B4", "B3", "B2", "B1", "B0"] }
+  ],
+  "foot": { "text": "SS stays low for the whole frame. Shift on rising edge, sample on falling edge." },
+  "config": { "hscale": 2 }
+}

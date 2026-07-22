@@ -1,0 +1,9 @@
+{
+  "head": { "text": "I2C Register Read  |  S + Addr(W) + ACK + Reg + ACK + Sr + Addr(R) + ACK + Data + NACK + P" },
+  "signal": [
+    { "name": "SCL", "wave": "1.0.1.0.1.0.1.0.1.0.1.0.1.0.1.0.1.0.1." },
+    { "name": "SDA", "wave": "1.0.=.=.=.=.=.=.=.=.=.=.=.=.1", "data": ["START", "Addr(W)", "ACK", "Reg", "ACK", "Sr", "Addr(R)", "ACK", "Data", "NACK", "STOP"] }
+  ],
+  "foot": { "text": "Repeated START keeps the bus without releasing it between write and read phases" },
+  "config": { "hscale": 2 }
+}
